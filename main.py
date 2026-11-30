@@ -680,12 +680,66 @@ def draw_lines(c, font, size, x, y, lines, color, leading=None):
     return y
 
 
-def trunc(font, size, text, width, tracking=0):
+# Clause separators, strongest first, for clean trims: cutting at one
+# of these leaves a complete clause, never a sentence broken
+# mid-thought. Weak prepositions are included only as a fallback.
+_CLAUSE_SEPS = ("; ", ": ", ", ", " \u2014 ", " - ", " and ", " as ",
+                 " after ", " while ", " with ", " before ", " when ",
+                 " but ", " so ", " if ", " in ", " to ", " for ",
+                 " of ", " at ", " on ", " by ", " from ", " over ")
+
+
+def fit_trunc(font, size, text, width, tracking=0):
+    """Single-line fit, measured on exact rendered pixel width.
+
+    Returns text unchanged when it fits. Otherwise trims to the last
+    complete word boundary that fits, then prefers the last clause
+    boundary (a comma, semicolon, colon or conjunction) that keeps
+    at least half the line, and appends an ellipsis. Never clips
+    mid-word and never overflows the width."""
     if font.text_width(text, size, tracking) <= width:
         return text
-    while text and font.text_width(text + "...", size, tracking) > width:
-        text = text[:-1]
-    return text + "..."
+    ell = "\u2026"
+    budget = width - font.text_width(ell, size, tracking)
+    words = text.split(" ")
+    cur = ""
+    for w in words:
+        trial = (cur + " " + w).strip()
+        if font.text_width(trial, size, tracking) <= budget or not cur:
+            cur = trial
+        else:
+            break
+    if not cur:
+        return ell
+    best = cur
+    for sep in _CLAUSE_SEPS:
+        idx = cur.rfind(sep)
+        if idx > len(cur) // 2:
+            cand = cur[:idx].rstrip(",;:")
+            if cand:
+                best = cand
+                break
+    return best + ell
+
+
+def fit_lines(font, size, text, width, max_lines, tracking=0):
+    """Wrap text to at most max_lines lines, measured on exact
+    rendered pixel width. When the text overflows, the last visible
+    line is the start of the remainder, trimmed by fit_trunc to a
+    complete word/clause boundary with an ellipsis. Returns exactly
+    the lines to draw, so nothing is ever silently dropped."""
+    lines = wrap(font, size, text, width, tracking)
+    if len(lines) <= max_lines:
+        return lines
+    rest = " ".join(lines[max_lines - 1:])
+    return lines[:max_lines - 1] + [fit_trunc(font, size, rest, width,
+                                              tracking)]
+
+
+def trunc(font, size, text, width, tracking=0):
+    # Kept for call sites that only need one line: same clean
+    # clause-boundary trim as fit_trunc.
+    return fit_trunc(font, size, text, width, tracking)
 
 
 # ------------------------------------------------------------------- scenes
@@ -754,6 +808,46 @@ def _speckle(c, x, y, w, h, color, density=5, seed=7):
                 c.blend_pixel(xx, yy, color, 60)
 
 
+def _line(c, x0, y0, x1, y1, color):
+    """Bresenham line, deterministic; used for crisp outlines."""
+    x0, y0, x1, y1 = int(x0), int(y0), int(x1), int(y1)
+    dx = abs(x1 - x0)
+    dy = -abs(y1 - y0)
+    sx = 1 if x0 < x1 else -1
+    sy = 1 if y0 < y1 else -1
+    err = dx + dy
+    while True:
+        c.set_pixel(x0, y0, color)
+        if x0 == x1 and y0 == y1:
+            break
+        e2 = 2 * err
+        if e2 >= dy:
+            err += dy
+            x0 += sx
+        if e2 <= dx:
+            err += dx
+            y0 += sy
+
+
+def _outline_polygon(c, points, color):
+    """Stroke a polygon's edges with _line."""
+    n = len(points)
+    for i in range(n):
+        x0, y0 = points[i]
+        x1, y1 = points[(i + 1) % n]
+        _line(c, x0, y0, x1, y1, color)
+
+
+def _ring(c, cx, cy, r, color):
+    """1px circle outline."""
+    r = int(r)
+    for yy in range(cy - r, cy + r + 1):
+        for xx in range(cx - r, cx + r + 1):
+            d2 = (xx - cx) ** 2 + (yy - cy) ** 2
+            if (r - 1) ** 2 < d2 <= r * r:
+                c.set_pixel(xx, yy, color)
+
+
 def scene_ship(c, x, y, w, h):
     # Iran says two tankers hit mines in Hormuz: tanker at sea,
     # a spiky sea mine beside it, an explosion burst above the mine.
@@ -761,10 +855,20 @@ def scene_ship(c, x, y, w, h):
     _vgrad(c, x, y, w, h - 22, (250, 178, 108), (236, 140, 90))
     _glow(c, x + w - 48, y + 12, 15, (255, 214, 140), 80)
     _soft_disc(c, x + 70, y + 8, 9, (255, 220, 180), 35)
+    # two thin clouds drifting over the strait
+    _soft_disc(c, x + 88, y + 5, 7, (255, 228, 196), 30)
+    _soft_disc(c, x + 118, y + 9, 5, (255, 228, 196), 25)
     _vgrad(c, x, y + h - 22, w, 22, (70, 128, 168), (38, 84, 126))
-    # sun reflection: short bright streaks on the water
+    # layered wave lines on the water, kept clear of the badge
+    for wy in (y + h - 16, y + h - 8):
+        wx = x + 10
+        while wx < x + w - 64:
+            c.hline(wx, wy, 18, (120, 170, 205), 1)
+            wx += 28
+    # sun reflection: short bright streaks on the water, moved left
+    # so they no longer pass under the credibility badge
     for i, yy in enumerate((y + h - 19, y + h - 14, y + h - 9, y + h - 4)):
-        c.hline(x + w - 72, yy, 36 - i * 5, (255, 205, 130), 2)
+        c.hline(x + w - 104, yy, 30 - i * 5, (255, 205, 130), 2)
     # hull with a red waterline and a lit deck edge
     c.fill_polygon([(x + 8, y + h - 34), (x + w - 8, y + h - 34),
                     (x + w - 22, y + h - 18), (x + 22, y + h - 18)],
@@ -789,12 +893,29 @@ def scene_ship(c, x, y, w, h):
     for dx, dy in ((-7, 0), (7, 0), (0, -7), (0, 7),
                    (-5, -5), (5, -5), (-5, 5), (5, 5)):
         c.circle(mx + dx, my + dy, 1, (17, 24, 39))
-    # explosion burst above the mine, with glow and smoke
+    # explosion burst above the mine, layered: glow, orange star,
+    # red core, white flash, and a smoke column rising from it
     _glow(c, x + 52, y + 14, 14, (255, 150, 60), 70)
     c.fill_polygon(_star_points(x + 52, y + 14, 11, 4), (234, 179, 8))
     c.fill_polygon(_star_points(x + 52, y + 14, 5, 2), (220, 38, 38))
-    _soft_disc(c, x + 60, y + 6, 5, (120, 120, 120), 60)
-    _soft_disc(c, x + 64, y + 3, 3, (150, 150, 150), 50)
+    c.fill_polygon(_star_points(x + 52, y + 14, 3, 1), (255, 240, 200))
+    _soft_disc(c, x + 56, y + 10, 6, (110, 110, 110), 65)
+    _soft_disc(c, x + 61, y + 6, 5, (130, 130, 130), 60)
+    _soft_disc(c, x + 66, y + 3, 3, (150, 150, 150), 50)
+    # crisp hull outline, container seams, and a second mine
+    # drifting right of the ship, clear of the credibility chip
+    _outline_polygon(c, [(x + 8, y + h - 34), (x + w - 8, y + h - 34),
+                         (x + w - 22, y + h - 18), (x + 22, y + h - 18)],
+                     (16, 24, 40))
+    for i in range(1, 5):
+        cx = x + 20 + i * cw
+        c.vline(cx - 1, y + h - 52, 18, (16, 24, 40), 1)
+    mx2, my2 = x + w - 70, y + h - 10
+    c.circle(mx2, my2, 4, (17, 24, 39))
+    for dx, dy in ((-6, 0), (6, 0), (0, -6), (0, 6),
+                   (-4, -4), (4, -4), (-4, 4), (4, 4)):
+        c.circle(mx2 + dx, my2 + dy, 1, (17, 24, 39))
+    _glow(c, mx2, my2 - 8, 8, (255, 150, 60), 45)
 
 
 def scene_ballot(c, x, y, w, h):
@@ -802,6 +923,11 @@ def scene_ballot(c, x, y, w, h):
     # green tick, small Spanish flag planted on the box.
     _vgrad(c, x, y, w, h, (220, 230, 242), (244, 242, 234))
     _soft_disc(c, x + w // 2, y + h - 4, 40, (120, 115, 105), 30)
+    # queue of voters waiting behind the box: muted silhouettes
+    for qx in (x + 22, x + 40, x + 58):
+        c.circle(qx, y + 14, 5, (140, 148, 165))
+        c.rect(qx - 7, y + 20, 14, 10, (140, 148, 165))
+        c.rect(qx - 7, y + 20, 14, 2, (165, 172, 186))
     # table: warm wood band along the bottom
     c.rect(x, y + h - 14, w, 14, (176, 138, 88))
     c.rect(x, y + h - 14, w, 2, (140, 108, 66))
@@ -824,6 +950,10 @@ def scene_ballot(c, x, y, w, h):
     c.fill_polygon([(bx + bw // 2, top), (bx + bw, top),
                     (bx + bw - 8, bot), (bx + bw // 2 - 4, bot)],
                    (28, 78, 200))
+    # top face of the box, lit from above, so the box reads 3D
+    c.fill_polygon([(bx - 4, top), (bx + bw + 4, top),
+                    (bx + bw, top - 5), (bx, top - 5)],
+                   (120, 170, 250))
     c.rect(cx - 16, top - 4, 32, 5, (20, 40, 80))
     c.fill_polygon([(cx - 11, top - 4), (cx + 1, top - 4),
                     (cx + 9, top - 22), (cx - 3, top - 22)],
@@ -842,6 +972,25 @@ def scene_ballot(c, x, y, w, h):
     c.rect(fx + 2, top + 2, 16, 3, (220, 38, 38))
     c.rect(fx + 2, top + 9, 16, 3, (220, 38, 38))
     c.rect(fx + 2, top + 5, 16, 4, (234, 179, 8))
+    # a pencil resting on the ballot papers, left of the box
+    c.rect(x + 14, y + 41, 4, 3, (220, 38, 38))
+    c.rect(x + 18, y + 41, 28, 3, (234, 179, 8))
+    c.fill_polygon([(x + 46, y + 41), (x + 51, y + 42),
+                    (x + 46, y + 44)], (220, 180, 130))
+    # crisp box outline, a check mark on the slip going into the
+    # slot, and a baseline under each waiting voter
+    _outline_polygon(c, [(bx, top), (bx + bw, top),
+                         (bx + bw - 8, bot), (bx + 8, bot)],
+                     (16, 40, 90))
+    _outline_polygon(c, [(bx - 4, top), (bx + bw + 4, top),
+                         (bx + bw, top - 5), (bx, top - 5)],
+                     (16, 40, 90))
+    c.fill_polygon([(cx - 2, top - 11), (cx + 1, top - 8),
+                    (cx + 7, top - 17), (cx + 5, top - 18),
+                    (cx + 1, top - 12), (cx, top - 13)],
+                   (37, 99, 235))
+    for qx in (x + 22, x + 40, x + 58):
+        c.hline(qx - 7, y + 30, 14, (110, 118, 135), 1)
 
 
 def scene_troops(c, x, y, w, h):
@@ -856,6 +1005,18 @@ def scene_troops(c, x, y, w, h):
     c.fill_polygon([(x, y + h - 18), (x + w // 3, y + h - 26),
                     (x + 2 * w // 3, y + h - 20), (x + w, y + h - 26),
                     (x + w, y + h - 18)], (214, 178, 118))
+    # a paler second ridge behind it, for depth
+    c.fill_polygon([(x, y + h - 24), (x + w // 4, y + h - 31),
+                    (x + w // 2, y + h - 26), (x + 3 * w // 4, y + h - 32),
+                    (x + w, y + h - 27), (x + w, y + h - 24)],
+                   (226, 194, 138))
+    # distant convoy truck on the ridge, hazy silhouette
+    tx, ty = x + 158, y + h - 38
+    c.rect(tx, ty, 22, 8, (120, 100, 70))
+    c.rect(tx + 22, ty + 2, 8, 6, (120, 100, 70))
+    c.circle(tx + 5, ty + 9, 2, (60, 50, 35))
+    c.circle(tx + 17, ty + 9, 2, (60, 50, 35))
+    c.circle(tx + 26, ty + 9, 2, (60, 50, 35))
     # Saudi flag: green with a lit top edge
     c.rect(x + 14, y + 10, 4, 44, (90, 90, 90))
     c.rect(x + 18, y + 10, 34, 20, (22, 163, 74))
@@ -874,6 +1035,16 @@ def scene_troops(c, x, y, w, h):
         c.rect(x + fx - 7, y + 31, 4, 22, (70, 85, 110))
         c.rect(x + fx - 6, y + 53, 5, 11, (30, 41, 59))
         c.rect(x + fx + 1, y + 53, 5, 11, (30, 41, 59))
+        # ground shadow and a puff of dust at the boots
+        c.rect(x + fx - 9, y + 63, 18, 2, (150, 120, 75))
+        _soft_disc(c, x + fx + 5, y + 58, 5, (215, 190, 145), 45)
+    # rifle barrels over the shoulder, helmet bands, body edge
+    # shading, and a finial ball on the flag pole
+    for i, fx in enumerate((int(w * 0.34), int(w * 0.57), int(w * 0.80))):
+        _line(c, x + fx + 4, y + 30, x + fx + 14, y + 14, (20, 20, 20))
+        _line(c, x + fx - 8, y + 22, x + fx + 8, y + 22, (16, 24, 40))
+        c.rect(x + fx + 7, y + 31, 2, 22, (16, 24, 40))
+    c.circle(x + 16, y + 9, 2, (220, 200, 120))
 
 
 def scene_parliament(c, x, y, w, h):
@@ -883,7 +1054,12 @@ def scene_parliament(c, x, y, w, h):
     _vgrad(c, x, y, w, h, (214, 230, 244), (240, 238, 230))
     _glow(c, x + w // 2, y + 8, 16, (255, 226, 160), 60)
     _soft_disc(c, x + w // 2, y + h - 4, 40, (120, 115, 105), 28)
+    # two thin clouds over the chamber
+    _soft_disc(c, x + 26, y + 8, 6, (255, 255, 255), 40)
+    _soft_disc(c, x + w - 28, y + 6, 5, (255, 255, 255), 35)
     cx = x + w // 2
+    # low dome rising behind the pediment, with a finial
+    c.circle(cx, y + 18, 12, (140, 135, 128))
     # Israeli flag on top: white with two blue stripes
     c.rect(cx - 1, y + 2, 2, 10, (90, 90, 90))
     c.rect(cx + 1, y + 2, 14, 8, (255, 255, 255))
@@ -897,14 +1073,37 @@ def scene_parliament(c, x, y, w, h):
     # entablature
     c.rect(x + 12, y + 28, w - 24, 5, (120, 113, 108))
     c.rect(x + 12, y + 28, w - 24, 2, (150, 143, 138))
-    # four columns: lit face, shaded side
+    # four columns: lit face, shaded side, capital on top
     for i in range(4):
         colx = x + 24 + i * ((w - 48) // 3)
+        c.rect(colx - 1, y + 30, 10, 3, (160, 150, 138))
         c.rect(colx, y + 33, 8, 17, (180, 170, 155))
         c.rect(colx + 5, y + 33, 3, 17, (150, 140, 128))
+    # side wings, lower than the colonnade, with lit top edges
+    c.rect(x + 2, y + 36, 10, 14, (150, 142, 130))
+    c.rect(x + 2, y + 36, 10, 2, (175, 168, 156))
+    c.rect(x + w - 12, y + 36, 10, 14, (150, 142, 130))
+    c.rect(x + w - 12, y + 36, 10, 2, (175, 168, 156))
     # two base steps
     c.rect(x + 10, y + 50, w - 20, 5, (120, 113, 108))
     c.rect(x + 6, y + 55, w - 12, 5, (100, 95, 90))
+    # walkway in front of the steps
+    c.rect(x + w // 2 - 14, y + 60, 28, 4, (110, 104, 98))
+    # two diplomats shaking hands on the walkway: dark suit left,
+    # grey suit right, hands meeting at the centre; and a crisp
+    # outline on the pediment
+    for dx, suit, shade in ((-14, (30, 41, 59), (70, 85, 110)),
+                            (8, (90, 90, 90), (130, 130, 130))):
+        hx = cx + dx
+        c.circle(hx + 3, y + 40, 3, (220, 190, 160))
+        c.rect(hx, y + 43, 6, 11, suit)
+        c.rect(hx, y + 43, 2, 11, shade)
+        c.rect(hx + 1, y + 54, 2, 6, suit)
+        c.rect(hx + 4, y + 54, 2, 6, suit)
+    _line(c, cx - 8, y + 47, cx - 1, y + 49, (220, 190, 160))
+    _line(c, cx + 2, y + 49, cx + 9, y + 47, (220, 190, 160))
+    _outline_polygon(c, [(x + 8, y + 28), (x + w - 8, y + 28),
+                         (cx, y + 12)], (110, 105, 98))
 
 
 def scene_drone(c, x, y, w, h):
@@ -947,6 +1146,14 @@ def scene_drone(c, x, y, w, h):
     _glow(c, bx, by, 14, (255, 120, 40), 70)
     c.fill_polygon(_star_points(bx, by, 9, 3), (220, 38, 38))
     c.fill_polygon(_star_points(bx, by, 4, 2), (250, 204, 21))
+    # crisp body outline, rotor motion ticks, burst debris
+    c.hline(cx - 20, cy + 7, 40, (60, 70, 90), 1)
+    c.vline(cx - 20, cy - 7, 14, (60, 70, 90), 1)
+    c.vline(cx + 19, cy - 7, 14, (60, 70, 90), 1)
+    for dx, dy in ((-32, -18), (32, -18), (-32, 18), (32, 18)):
+        c.hline(cx + dx - 8, cy + dy - 9, 16, (200, 210, 230), 1)
+    for ddx, ddy in ((-12, -8), (10, -10), (-9, 9), (12, 7)):
+        c.circle(bx + ddx, by + ddy, 1, (255, 200, 120))
 
 
 def scene_pylon(c, x, y, w, h):
@@ -988,11 +1195,21 @@ def scene_pylon(c, x, y, w, h):
     c.rect(hx + 2, hy, 28, 3, (130, 130, 135))
     c.rect(hx + 7, hy + 6, 5, 6, (30, 41, 59))
     c.rect(hx + 20, hy + 6, 5, 6, (30, 41, 59))
+    # sagging power lines from the tower toward the dark house and
+    # off to the right, and insulator discs on the crossarms
+    _line(c, cx - 18, y + 12, cx - 40, y + 24, (70, 70, 70))
+    _line(c, cx - 40, y + 24, hx + 16, y + 32, (70, 70, 70))
+    _line(c, cx + 18, y + 12, cx + 40, y + 22, (70, 70, 70))
+    c.circle(cx - 14, y + 18, 2, (220, 220, 220))
+    c.circle(cx + 14, y + 18, 2, (220, 220, 220))
+    c.circle(cx - 10, y + 28, 2, (220, 220, 220))
+    c.circle(cx + 10, y + 28, 2, (220, 220, 220))
 
 
 def scene_rally(c, x, y, w, h):
-    # Trump brings Tyson to a Syracuse rally: stage, microphone,
-    # boxing glove, crowd.
+    # Hasina supporters rally in Gopalganj: stage, microphone,
+    # crowd. (The boxing glove from the old rally card is gone:
+    # this is a political rally now, not a boxing bill.)
     # red stage with a spotlight glow from above
     _vgrad(c, x, y, w, h, (140, 18, 28), (178, 26, 38))
     _glow(c, x + w // 2, y + 6, 22, (255, 200, 180), 50)
@@ -1003,13 +1220,6 @@ def scene_rally(c, x, y, w, h):
     c.rect(x + w // 2 - 3, y + 14, 2, 26, (200, 200, 200))
     c.circle(x + w // 2, y + 12, 6, (245, 245, 245))
     c.circle(x + w // 2 - 2, y + 10, 2, (200, 200, 200))
-    # boxing glove, right of the mic: Tyson at the rally
-    gx, gy = x + w // 2 + 34, y + 16
-    c.circle(gx, gy, 10, (255, 255, 255))
-    c.circle(gx + 8, gy + 4, 5, (255, 255, 255))
-    c.circle(gx - 3, gy - 3, 3, (220, 220, 220))
-    c.rect(gx - 8, gy + 8, 14, 8, (220, 38, 38))
-    c.rect(gx - 8, gy + 8, 14, 2, (255, 120, 120))
     # crowd: heads in slightly varied shades, one raised hand
     for i in range(7):
         fx = x + 14 + i * ((w - 28) // 6)
@@ -1019,11 +1229,21 @@ def scene_rally(c, x, y, w, h):
     c.rect(x + 12, y + 8, 22, 3, (90, 140, 250))
     c.rect(x + w - 34, y + 8, 22, 14, (255, 255, 255))
     c.rect(x + w - 34, y + 8, 22, 3, (220, 220, 220))
+    # second row of heads behind the front row, shoulders on the
+    # front row, microphone cable down to the stage, dark stage edge
+    for i in range(6):
+        fx = x + 22 + i * ((w - 44) // 5)
+        c.circle(fx, y + h - 24, 4, (232, 226, 214) if i % 2 else (250, 247, 239))
+    for i in range(7):
+        fx = x + 14 + i * ((w - 28) // 6)
+        c.rect(fx - 6, y + h - 9, 12, 9, (250, 247, 239) if i % 2 == 0 else (232, 226, 214))
+    _line(c, x + w // 2 + 2, y + 18, x + w // 2 + 10, y + 34, (220, 220, 220))
+    c.hline(x + 10, y + h - 23, w - 20, (60, 15, 18), 1)
 
 
 def scene_bank(c, x, y, w, h):
-    # Biggest US bank failure in two years: a bank, columns and
-    # pediment, CLOSED sign on the door.
+    # Rial crashes past 3 million: a bank, columns and
+    # pediment, door sign on the door.
     _vgrad(c, x, y, w, h, (224, 230, 240), (240, 238, 232))
     _soft_disc(c, x + w // 2, y + h - 4, 36, (120, 115, 105), 28)
     # pediment: sunlit face with a shaded edge
@@ -1043,6 +1263,16 @@ def scene_bank(c, x, y, w, h):
     c.rect(x + w // 2 - 20, y + h - 14, 40, 4, (120, 113, 108))
     c.rect(x + w // 2 - 16, y + h - 34, 32, 10, (220, 38, 38))
     c.rect(x + w // 2 - 16, y + h - 34, 32, 2, (255, 120, 120))
+    # pediment outline, column capitals and bases, sign lettering
+    _outline_polygon(c, [(x + 8, y + 22), (x + w - 8, y + 22),
+                         (x + w // 2, y + 6)], (70, 70, 72))
+    for i in range(4):
+        cx = x + 20 + i * ((w - 40) // 3)
+        c.rect(cx - 1, y + 26, 9, 2, (200, 190, 175))
+        c.rect(cx - 1, y + h - 20, 9, 2, (160, 150, 138))
+    c.hline(x + w // 2 - 12, y + h - 31, 24, (255, 255, 255), 1)
+    c.hline(x + w // 2 - 12, y + h - 28, 24, (255, 255, 255), 1)
+    c.hline(x + 12, y + h - 18, w - 24, (40, 40, 40), 1)
 
 
 def scene_tower(c, x, y, w, h):
@@ -1070,6 +1300,15 @@ def scene_tower(c, x, y, w, h):
     c.circle(x + 16, y + 40, 6, (250, 204, 21))
     _glow(c, x + 16, y + 40, 9, (250, 204, 21), 50)
     c.circle(x + w - 18, y + 22, 4, (255, 255, 255))
+    # flanking city silhouettes, tier floor lines, spire beacon
+    c.rect(x + 34, y + h - 26, 18, 20, (70, 85, 110))
+    c.rect(x + 34, y + h - 26, 18, 2, (120, 140, 170))
+    c.rect(x + w - 32, y + h - 22, 18, 16, (70, 85, 110))
+    c.rect(x + w - 32, y + h - 22, 18, 2, (120, 140, 170))
+    for i, tw in enumerate((48, 42, 36, 30)):
+        ty = y + 10 + i * 12
+        c.hline(cx - tw // 2, ty + 10, tw, (16, 24, 40), 1)
+    _glow(c, cx, y + 2, 7, (250, 204, 21), 55)
 
 
 def scene_school(c, x, y, w, h):
@@ -1092,15 +1331,26 @@ def scene_school(c, x, y, w, h):
     c.rect(x + w - 36, y + 34, 14, 12, (186, 214, 232))
     c.hline(x + 22, y + 40, 14, (163, 22, 33), 2)
     c.hline(x + w - 36, y + 40, 14, (163, 22, 33), 2)
-    # explosion burst at the left wall, kept clear of the badge
+    # explosion burst at the left wall, kept clear of the badge:
+    # layered star with a white flash core, debris flying out
     bx, by = x + 34, y + h - 18
     _glow(c, bx, by, 14, (255, 150, 60), 70)
     c.fill_polygon(_star_points(bx, by, 11, 4), (234, 88, 12))
     c.fill_polygon(_star_points(bx, by, 5, 2), (250, 204, 21))
-    # smoke rising from the blast
-    _soft_disc(c, bx + 10, y + h - 34, 5, (140, 140, 140), 70)
-    _soft_disc(c, bx + 16, y + h - 42, 4, (160, 160, 160), 60)
-    _soft_disc(c, bx + 22, y + h - 48, 3, (180, 180, 180), 50)
+    c.fill_polygon(_star_points(bx, by, 3, 1), (255, 240, 200))
+    for dx, dy, col in ((-15, -9, (60, 60, 60)), (17, -11, (234, 88, 12)),
+                        (-12, 7, (90, 60, 40)), (19, 5, (60, 60, 60))):
+        c.circle(bx + dx, by + dy, 1, col)
+    # smoke rising from the blast: dark at the base, pale at the top
+    _soft_disc(c, bx + 2, y + h - 24, 7, (105, 105, 105), 65)
+    _soft_disc(c, bx + 8, y + h - 30, 6, (125, 125, 125), 70)
+    _soft_disc(c, bx + 14, y + h - 38, 5, (145, 145, 145), 60)
+    _soft_disc(c, bx + 20, y + h - 46, 4, (165, 165, 165), 55)
+    _soft_disc(c, bx + 25, y + h - 52, 3, (185, 185, 185), 50)
+    # cracked plaster on the wall above the blast, clear of the window
+    c.fill_polygon([(x + 46, y + 42), (x + 51, y + 34), (x + 55, y + 41),
+                    (x + 60, y + 33), (x + 64, y + 41), (x + 68, y + 47),
+                    (x + 46, y + 47)], (90, 60, 40))
 
 
 def scene_vial(c, x, y, w, h):
@@ -1126,6 +1376,17 @@ def scene_vial(c, x, y, w, h):
     c.rect(x + 2, y + 46, 6, 3, (100, 100, 100))
     c.rect(x + 34, y + 42, 6, 11, (30, 41, 59))
     c.rect(x + 40, y + 44, 8, 7, (22, 163, 74))
+    # measurement ticks on the vial, syringe graduations and
+    # needle, a second bottle, and a shelf line under both
+    for ty in (y + 18, y + 22):
+        c.hline(cx + 6, ty, 6, (10, 100, 48), 1)
+    c.vline(cx - 12, y + 12, 36, (10, 100, 48), 1)
+    for sx in (x + 14, x + 20, x + 26):
+        c.vline(sx, y + 44, 7, (100, 116, 139), 1)
+    _line(c, x + 48, y + 47, x + 58, y + 47, (150, 150, 150))
+    c.rect(x + w - 30, y + 32, 12, 14, (180, 200, 190))
+    c.rect(x + w - 27, y + 28, 6, 4, (120, 130, 125))
+    c.hline(x + 8, y + 52, w - 16, (150, 170, 155), 1)
 
 
 def scene_flood(c, x, y, w, h):
@@ -1182,6 +1443,12 @@ def scene_ball(c, x, y, w, h):
     # touchline
     c.rect(x, y + h - 10, w, 10, (255, 255, 255))
     c.rect(x, y + h - 10, w, 2, (220, 220, 220))
+    # centre circle and centre line behind the ball, and vertical
+    # strands on the goal net
+    _ring(c, x + w // 2, y + h // 2 + 2, 26, (255, 255, 255))
+    c.vline(x + w // 2, y, h, (255, 255, 255), 1)
+    for nx in range(x + 24, x + w - 16, 12):
+        c.vline(nx, y + 12, 32, (220, 220, 220), 1)
     # ball: white with a shaded lower-right side
     cx, cy = x + w // 2, y + h // 2 + 2
     c.circle(cx, cy, 18, (255, 255, 255))
@@ -1194,15 +1461,120 @@ def scene_ball(c, x, y, w, h):
     c.hline(cx + 9, cy - 12, 9, (17, 24, 39), 2)
     c.hline(cx - 18, cy + 10, 9, (17, 24, 39), 2)
     c.hline(cx + 9, cy + 10, 9, (17, 24, 39), 2)
+    # crisp ball outline and a contact shadow under it
+    _ring(c, cx, cy, 18, (200, 200, 200))
+    c.rect(cx - 16, cy + 18, 32, 2, (10, 110, 55))
+
+
+def scene_rocket_car(c, x, y, w, h):
+    # SpaceX and Tesla near a $3.4tn merger: a rocket on its pad
+    # beside a car, under a night sky. Rocket centre, car low-left
+    # so the number badge (top-left), tag (top-right) and
+    # credibility chip (bottom-right) stay clear.
+    # night sky, stars
+    _vgrad(c, x, y, w, h, (12, 24, 56), (58, 92, 150))
+    _speckle(c, x, y, w, h, (255, 255, 255), 3, 21)
+    cx = x + w // 2
+    # rocket: red nose, white body, dark window, fins, flame
+    c.fill_polygon([(cx - 8, y + 10), (cx + 8, y + 10), (cx, y + 2)],
+                   (220, 38, 38))
+    c.rect(cx - 8, y + 10, 16, 32, (245, 245, 245))
+    c.rect(cx + 5, y + 10, 3, 32, (200, 200, 200))
+    c.circle(cx, y + 22, 3, (30, 41, 59))
+    c.fill_polygon([(cx - 8, y + 38), (cx - 17, y + 50), (cx - 8, y + 44)],
+                   (200, 200, 200))
+    c.fill_polygon([(cx + 8, y + 38), (cx + 17, y + 50), (cx + 8, y + 44)],
+                   (200, 200, 200))
+    _glow(c, cx, y + 52, 9, (255, 150, 60), 70)
+    c.fill_polygon([(cx - 5, y + 44), (cx + 5, y + 44), (cx, y + 58)],
+                   (255, 200, 80))
+    c.fill_polygon([(cx - 3, y + 44), (cx + 3, y + 44), (cx, y + 54)],
+                   (255, 240, 180))
+    # launch pad and ground line
+    c.rect(cx - 22, y + h - 8, 44, 4, (70, 70, 70))
+    c.rect(x, y + h - 4, w, 4, (40, 40, 50))
+    # car, low-left: red body, cabin, windows, wheels
+    c.fill_polygon([(x + 18, y + h - 22), (x + 24, y + h - 30),
+                    (x + 44, y + h - 30), (x + 52, y + h - 22)],
+                   (160, 22, 32))
+    c.rect(x + 8, y + h - 22, 56, 10, (200, 30, 40))
+    c.rect(x + 8, y + h - 22, 56, 2, (255, 90, 90))
+    c.rect(x + 26, y + h - 29, 8, 6, (180, 220, 240))
+    c.rect(x + 36, y + h - 29, 8, 6, (180, 220, 240))
+    c.circle(x + 20, y + h - 11, 5, (20, 20, 20))
+    c.circle(x + 54, y + h - 11, 5, (20, 20, 20))
+    c.circle(x + 20, y + h - 11, 2, (200, 200, 200))
+    c.circle(x + 54, y + h - 11, 2, (200, 200, 200))
+    # crisp rocket outline and panel line, car contact shadow
+    # and headlight glow
+    _line(c, cx - 8, y + 10, cx - 8, y + 42, (120, 120, 120))
+    _line(c, cx + 8, y + 10, cx + 8, y + 42, (120, 120, 120))
+    c.hline(cx - 8, y + 30, 16, (180, 180, 180), 1)
+    _outline_polygon(c, [(cx - 8, y + 10), (cx + 8, y + 10), (cx, y + 2)],
+                     (120, 20, 20))
+    c.rect(x + 8, y + h - 7, 56, 2, (60, 10, 12))
+    _glow(c, x + 62, y + h - 18, 5, (255, 240, 180), 60)
+
+
+def scene_flags(c, x, y, w, h):
+    # Cabal names its 2027 ticket in Guatemala City: a podium with
+    # a microphone between two flags. Flags sit in the middle band
+    # (y+26..y+42) so the number badge, tag and credibility chip
+    # in the corners stay clear.
+    # pale sky, soft light behind the podium
+    _vgrad(c, x, y, w, h, (200, 225, 245), (235, 242, 250))
+    _glow(c, x + w // 2, y + 40, 26, (255, 255, 255), 40)
+    # left flag: Guatemala, blue-white-blue vertical stripes
+    c.rect(x + 38, y + 26, 2, 20, (60, 60, 60))
+    c.rect(x + 40, y + 26, 10, 16, (73, 109, 184))
+    c.rect(x + 50, y + 26, 10, 16, (255, 255, 255))
+    c.rect(x + 60, y + 26, 10, 16, (73, 109, 184))
+    # right flag: white party banner with a blue stripe
+    c.rect(x + w - 40, y + 26, 2, 20, (60, 60, 60))
+    c.rect(x + w - 70, y + 26, 28, 16, (255, 255, 255))
+    c.rect(x + w - 70, y + 32, 28, 4, (37, 99, 235))
+    # podium with a lit top edge, microphone above it
+    cx = x + w // 2
+    c.rect(cx - 1, y + 32, 2, 10, (60, 60, 60))
+    c.circle(cx, y + 30, 4, (40, 40, 40))
+    c.circle(cx - 1, y + 29, 1, (150, 150, 150))
+    c.rect(cx - 22, y + 42, 44, 16, (90, 60, 30))
+    c.rect(cx - 22, y + 42, 44, 3, (140, 95, 50))
+    # ground strip
+    c.rect(x, y + h - 6, w, 6, (110, 130, 110))
+    # pole finials, flag outlines, podium emblem and side edges,
+    # confetti clear of the badge, tag and chip
+    c.circle(x + 39, y + 25, 2, (220, 200, 120))
+    c.circle(x + w - 39, y + 25, 2, (220, 200, 120))
+    _outline_polygon(c, [(x + 40, y + 26), (x + 70, y + 26),
+                         (x + 70, y + 42), (x + 40, y + 42)],
+                     (50, 80, 140))
+    _outline_polygon(c, [(x + w - 70, y + 26), (x + w - 42, y + 26),
+                         (x + w - 42, y + 42), (x + w - 70, y + 42)],
+                     (90, 90, 90))
+    c.circle(cx, y + 50, 5, (255, 255, 255))
+    c.circle(cx, y + 50, 2, (37, 99, 235))
+    _line(c, cx - 22, y + 42, cx - 22, y + 58, (60, 40, 20))
+    _line(c, cx + 21, y + 42, cx + 21, y + 58, (60, 40, 20))
+    for px, py, col in ((x + 50, y + 10, (220, 38, 38)),
+                        (x + 70, y + 14, (37, 99, 235)),
+                        (x + 90, y + 8, (234, 179, 8)),
+                        (x + 30, y + 52, (22, 163, 74)),
+                        (x + 52, y + 56, (220, 38, 38))):
+        c.circle(px, py, 1, col)
 
 
 SCENES = {
     "me1": scene_ship, "eu1": scene_ballot, "me2": scene_troops,
     "me3": scene_parliament, "uk1": scene_drone, "uk2": scene_pylon,
-    "us1": scene_rally, "us2": scene_bank, "ap1": scene_tower,
-    "sa1": scene_school, "af1": scene_vial, "la1": scene_flood,
+    "us1": scene_rocket_car, "me6": scene_bank, "ap1": scene_tower,
+    "sa1": scene_rally, "af1": scene_vial, "la1": scene_flags,
     "sp1": scene_ball,
 }
+# scene_school and scene_flood stay defined but are unused in v11:
+# their stories (Afghan school blast, Ecuador floods) are dated
+# 28 / 26-27 Nov, so they were replaced; the scenes are kept for
+# future editions.
 
 # ------------------------------------------------------------------ layout
 
@@ -1239,22 +1611,23 @@ def draw_card(c, fonts, story, x, y, w, h, num, region_color):
     src = story["source"].upper()
     sw = sans_b.text_width(src, 10)
     c.draw_text(sans_b, 10, x + w - sw - 2, ry, src, GREY)
-    # headline box: top at scene + 20, 20 px per line
+    # headline box: top at scene + 20, 20 px per line. Headlines are
+    # capped at 2 lines and the summary always gets its 2 lines, so
+    # no sentence is ever cut short by a 3-line headline.
     htop = y + scene_h + 20
-    lines = wrap(serif_b, 17, story["headline"], w - 4)
-    hlines = lines[:3]
+    hlines = fit_lines(serif_b, 17, story["headline"], w - 4, 2)
     n_h = len(hlines)
     draw_lines(c, serif_b, 17, x + 2, htop + 17, hlines, INK, 20)
-    # summary box: below headline, 13 px per line
+    # summary box: below headline, 13 px per line, always 2 lines.
+    # fit_lines trims any overflow to a complete clause + ellipsis.
     stop = htop + n_h * 20 + 2
-    n_s = 2 if n_h <= 2 else 1
-    slines = wrap(sans, 11, story["summary"], w - 4)
-    draw_lines(c, sans, 11, x + 2, stop + 11, slines[:n_s], (60, 60, 60), 13)
+    slines = fit_lines(sans, 11, story["summary"], w - 4, 2)
+    draw_lines(c, sans, 11, x + 2, stop + 11, slines, (60, 60, 60), 13)
     # why it matters: fixed strip at the bottom of the card
     why = story.get("why", "")
     if why:
         c.rect(x + 2, y + h - 13, 3, 10, RED)
-        wl = trunc(sans, 9, "WHY IT MATTERS  " + why, w - 10)
+        wl = fit_trunc(sans, 9, "WHY IT MATTERS  " + why, w - 10)
         c.draw_text(sans, 9, x + 8, y + h - 4, wl, (90, 90, 90))
 
 
@@ -1346,6 +1719,13 @@ CONTINENTS = [
      (-2.0, 56.5), (-3.0, 57.5), (-4.0, 58.3), (-5.0, 58.0),
      (-6.0, 57.0), (-5.5, 56.0), (-5.0, 55.0), (-4.5, 54.0),
      (-3.5, 53.5), (-4.0, 52.5), (-5.0, 52.0), (-5.5, 51.0)],
+    # Luzon (Philippines) and the Korean peninsula: both were
+    # missing, so Manila and Seoul had no land under them.
+    [(119.9, 18.8), (121.8, 18.6), (122.3, 16.8), (121.8, 14.8),
+     (121.0, 13.7), (120.2, 13.9), (119.8, 15.5), (119.7, 17.2)],
+    [(126.0, 41.0), (128.0, 40.0), (129.5, 38.5), (129.0, 36.5),
+     (127.5, 35.0), (126.5, 34.5), (126.0, 36.0), (124.5, 37.5),
+     (125.0, 39.5)],
     # Taiwan (island, drawn as a thin sliver)
     [(120.2, 25.3), (121.0, 25.3), (122.1, 24.8), (122.0, 23.5),
      (121.1, 22.6), (120.2, 22.6), (120.1, 23.5)],
@@ -1358,33 +1738,34 @@ CONTINENTS = [
 ]
 
 # (lon, lat) of the 13 featured stories, in featured order.
-# Moscow, Riyadh and Evansville are nudged ~2 deg so the numbered
+# Moscow and Riyadh are nudged ~2 deg so the numbered
 # circles (r=5) do not overlap their neighbours.
 DOTS = [
-    # Hormuz, Madrid, Riyadh, Jerusalem, Moscow, Kyiv,
-    # Syracuse, Evansville, Taipei, Kabul, Kampala, Quito, Liverpool
-    (57.2, 27.2), (-3.7, 40.4), (44.0, 22.0), (35.2, 31.8),
-    (41.5, 58.0), (30.5, 50.5), (-76.1, 43.0), (-89.0, 37.0),
-    (121.6, 25.0), (69.2, 34.5), (32.6, 0.3), (-78.5, -0.2),
+    # Hormuz, Madrid, Riyadh, Tel Aviv, Moscow, Kyiv,
+    # Austin, Tehran, Taipei, Gopalganj, Goma, Guatemala City, Liverpool
+    (57.2, 27.2), (-3.7, 40.4), (44.0, 22.0), (34.8, 32.1),
+    (41.5, 58.0), (30.5, 50.5), (-97.7, 30.3), (51.4, 35.7),
+    (121.6, 25.0), (89.8, 23.0), (29.2, -1.7), (-90.5, 14.6),
     (-3.0, 53.4),
 ]
 
 # (lon, lat) of the 28 also-on stories, in rest order (items 14-41).
-# Approximate city/region of each story. Kourou and Santa Clara are
-# nudged ~1 deg inland because the coastline polygons are coarse.
+# Approximate city/region of each story.
 ALSO_ON_DOTS = [
-    # Ras Tanura, Gaza, Kerch, Uzhhorod, Zaporizhzhia, Atlanta,
+    # Ras Tanura, Gaza, Kyiv, Ramgarh, Zaporizhzhia, Washington DC,
     # Minneapolis, Mexico City, Washington DC, London, Bern, Tirana,
-    (50.0, 26.6), (34.5, 31.5), (36.5, 45.3), (22.3, 48.6),
-    (35.2, 47.85), (-84.4, 33.75), (-93.3, 45.0), (-99.1, 19.4),
+    # (Ras Tanura nudged ~0.7 deg inland: the coarse Gulf coast
+    # outline leaves the town itself in the sea.)
+    (49.3, 26.9), (34.5, 31.5), (30.5, 50.5), (85.5, 23.6),
+    (35.2, 47.85), (-77.0, 38.9), (-93.3, 45.0), (-99.1, 19.4),
     (-77.0, 38.9), (-0.1, 51.5), (7.4, 46.95), (19.8, 41.3),
-    # Paris, The Hague, Naypyidaw, Kamchatka, Pyongyang, Dhaka,
-    # Kampala, Mogadishu, Wellington, Sydney, San Juan, Mexico City,
-    (2.35, 48.85), (4.35, 52.08), (96.1, 19.75), (158.6, 53.0),
-    (125.75, 39.03), (90.4, 23.8), (32.6, 0.3), (45.35, 2.05),
+    # Paris, Manila, Mrauk-U, Melbourne, Pyongyang, Dhaka,
+    # Gaza, Mogadishu, Wellington, Sydney, San Juan, Mexico City,
+    (2.35, 48.85), (121.0, 14.6), (93.2, 20.6), (145.0, -37.8),
+    (125.75, 39.03), (90.4, 23.8), (34.5, 31.5), (45.35, 2.05),
     (174.8, -41.3), (151.2, -33.9), (-66.1, 18.47), (-99.1, 19.4),
-    # London, Wichita, Kourou, Santa Clara
-    (-0.1, 51.5), (-97.3, 37.7), (-53.8, 4.2), (-122.5, 37.9),
+    # London, London, Seoul, Hormuz
+    (-0.1, 51.5), (-0.1, 51.5), (127.0, 37.5), (57.2, 27.2),
 ]
 
 DOT_SLATE = (70, 85, 110)
@@ -1399,20 +1780,36 @@ def draw_map(c, fonts, x, y, w, h):
         pts = [(mx + (lon + 180) / 360.0 * mw,
                 my + (90 - lat) / 180.0 * mh) for (lon, lat) in poly]
         c.fill_polygon(pts, (148, 163, 184))
+    # sharper coastlines: a darker 1px stroke on every polygon
+    for poly in CONTINENTS:
+        pts = [(mx + (lon + 180) / 360.0 * mw,
+                my + (90 - lat) / 180.0 * mh) for (lon, lat) in poly]
+        _outline_polygon(c, pts, (105, 122, 145))
+    # soft lat/lon grid, every 30 degrees, faint over land and sea
+    # alike so the eye can place every pin at a glance
+    for lon in range(-150, 151, 30):
+        gx = mx + (lon + 180) / 360.0 * mw
+        c.vline(int(gx), my, mh, (203, 211, 222), 1)
+    for lat in (-60, -30, 0, 30, 60):
+        gy = my + (90 - lat) / 180.0 * mh
+        c.hline(mx, int(gy), mw, (203, 211, 222), 1)
     # also-on stories: small slate dots (drawn first)
     for (lon, lat) in ALSO_ON_DOTS:
         dx = mx + (lon + 180) / 360.0 * mw
         dy = my + (90 - lat) / 180.0 * mh
         c.circle(int(dx), int(dy), 2, DOT_SLATE)
-    # featured stories: numbered red circles on top
+    # featured stories: numbered red circles on top, each with a
+    # soft red halo and a crisp white ring so the number reads
     for i, (lon, lat) in enumerate(DOTS):
         dx = mx + (lon + 180) / 360.0 * mw
         dy = my + (90 - lat) / 180.0 * mh
-        c.circle(int(dx), int(dy), 5, RED)
+        _glow(c, int(dx), int(dy), 11, (220, 38, 38), 40)
+        c.circle(int(dx), int(dy), 6, RED)
+        _ring(c, int(dx), int(dy), 6, (255, 255, 255))
         num = str(i + 1)
         ns = 8 if len(num) == 1 else 7
         tw = sans_b.text_width(num, ns)
-        c.draw_text(sans_b, ns, int(dx) - tw / 2, int(dy) + 3,
+        c.draw_text(sans_b, ns, int(dx) - tw / 2, int(dy) + 4,
                     num, (255, 255, 255))
     c.draw_text(sans_b, 10, x, y + h - 8,
                 "numbered: pictured \u00b7 dot: also on Sun",
@@ -1481,13 +1878,23 @@ def main():
     c.rect(0, 156, 1024, 18, NAVY)
     c.draw_text(sans_b, 10, 12, 169, "SUNDAY IN UTC", (250, 204, 21))
     tl = sorted(data["timeline"], key=lambda t: t["time"])
-    slot_w = (1024 - 140 - 12) / len(tl)
-    for i, ev in enumerate(tl):
-        ex = 140 + i * slot_w
+    # Lay the events out by content width with a gap between units
+    # (never a fixed slot): labels can no longer crowd or touch,
+    # and no label is ever truncated. The gap widens to fill the
+    # strip when the content allows it, and the row is centred.
+    units = []
+    for ev in tl:
         tw = sans_b.text_width(ev["time"], 10)
-        c.draw_text(sans_b, 10, ex, 169, ev["time"], (255, 255, 255))
-        lab = trunc(sans_b, 10, ev["label"], slot_w - tw - 10)
-        c.draw_text(sans_b, 10, ex + tw + 4, 169, lab, (200, 205, 215))
+        lw = sans_b.text_width(ev["label"], 10)
+        units.append((ev, tw, lw))
+    content = sum(tw + 4 + lw for _, tw, lw in units)
+    gap = min(30, max(20, (1024 - 12 - 140 - content) // (len(units) - 1)))
+    total = content + gap * (len(units) - 1)
+    tx = 140 + max(0, (1024 - 12 - 140 - total) // 2)
+    for ev, tw, lw in units:
+        c.draw_text(sans_b, 10, tx, 169, ev["time"], (255, 255, 255))
+        c.draw_text(sans_b, 10, tx + tw + 4, 169, ev["label"], (200, 205, 215))
+        tx += tw + 4 + lw + gap
     # row 1: three featured cards + numbers sidebar
     row1_y, row1_h = 180, 176
     xs1 = [12, 265, 518]
@@ -1511,7 +1918,8 @@ def main():
     c.draw_text(sans_b, 10, 752 - cw, ay + 12, cnt, GREY)
     c.hline(12, ay + 18, 740, INK, 1)
     # source abbreviations, same convention as the winners' short tags
-    SRC_ABBR = {"WORLDBRIEFNOW": "WBN", "CRICKETTIMES": "CT"}
+    SRC_ABBR = {"WORLDBRIEFNOW": "WBN", "CRICKETTIMES": "CT",
+                "STRAITS TIMES": "ST"}
     cols = [rest[0:10], rest[10:20], rest[20:28]]
     col_x = [12, 262, 512]
     for ci, col in enumerate(cols):
@@ -1547,7 +1955,7 @@ def main():
     # footer: date check + legend
     fy = 944
     c.rect(0, fy, 1024, 40, NAVY)
-    dc = wrap(sans_b, 12, "DATE CHECK  " + data["date_check"], 1000)
+    dc = fit_lines(sans_b, 12, "DATE CHECK  " + data["date_check"], 1000, 2)
     ly = fy + 15
     for ln in dc[:2]:
         c.draw_text(sans_b, 12, 12, ly, ln, (255, 255, 255))
