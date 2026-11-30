@@ -1619,12 +1619,14 @@ SCENES = {
 def draw_card(c, fonts, story, x, y, w, h, num, region_color, hero=False,
               lead=False):
     serif_b, sans, sans_b = fonts
-    # scene: the hero lead gets a taller scene (64 -> 86) so the
-    # illustration is visibly larger at thumbnail scale. Row-1
-    # secondary cards get a taller scene too (64 -> 72, v15): at
-    # 193 px wide they read as filler next to the 377 px hero, and
-    # the stack still fits exactly like the hero's (171 of 173).
-    scene_h = 86 if hero else (72 if lead else 64)
+    # scene: every row-1 card gets the same 72 px scene (v18: the
+    # hero's 86 px scene pushed its region/headline/summary 14-26 px
+    # below its neighbours, so the row read as staggered). The hero
+    # stays dominant by width (394 px, two grid columns) and its
+    # 22 pt headline; row-2/3 cards keep 64 px. Equal scene heights
+    # mean the region line and headline top start at the same offset
+    # in every card of a row.
+    scene_h = 72 if (hero or lead) else 64
     SCENES[story["id"]](c, x, y, w, scene_h)
     # number badge
     bx, by = x + 6, y + 6
@@ -1667,13 +1669,21 @@ def draw_card(c, fonts, story, x, y, w, h, num, region_color, hero=False,
     hlead = 25 if hero else (19 if lead else 20)
     htop = y + scene_h + 20
     hlines = fit_lines(serif_b, hsize, story["headline"], w - 4, 2)
-    n_h = len(hlines)
     draw_lines(c, serif_b, hsize, x + 2, htop + hsize, hlines, INK, hlead)
     # summary box: below headline, 13 px per line. Row-1 secondary
     # cards get 3 lines (their summaries are the longest); every
     # other card keeps 2. fit_lines trims any overflow to a complete
     # clause + ellipsis -- the checker asserts no ellipsis anywhere.
-    stop = htop + n_h * hlead + 2
+    # The summary top is pinned to a fixed 2-line headline box
+    # (v18): every headline here is 2 lines, so this is identical
+    # to following the actual headline -- but the offset no longer
+    # depends on the headline's line count, so summaries in a row
+    # always start at the same offset for cards of the same kind.
+    # (The hero's summary still sits 12 px below the leads': its
+    # 22 pt headline uses 25 px leading against their 19 px. That
+    # is typography, not layout -- pinning all three to one offset
+    # would leave a 16 px dead gap under the lead headlines.)
+    stop = htop + 2 * hlead + 2
     slines = fit_lines(sans, 11, story["summary"], w - 4, 3 if lead else 2)
     draw_lines(c, sans, 11, x + 2, stop + 11, slines, (60, 60, 60), 13)
     # why it matters: fixed strip at the bottom of the card. The
@@ -1691,20 +1701,27 @@ def draw_numbers(c, fonts, numbers, x, y, w, h):
     serif_b, sans, sans_b = fonts
     # Deeper ink than the timeline/footer navy: the metrics strip
     # reads as the masthead's companion block.
+    # v18: the sidebar is 196 px wide (one grid column, aligned
+    # with the card grid) instead of 213. The two longest labels
+    # ("Drones downed, Russia says" needs 178.7 px, "SpaceX-Tesla
+    # merger value" needs 183.1 px) only fit untruncated with the
+    # tighter insets here -- value inset 10 -> 6, label gap 16 -> 4,
+    # trunc allowance 28 -> 12. Measured: every label fits, none
+    # is truncated; the longest ends 2.9 px from the sidebar edge.
     c.rect(x, y, w, h, DEEP)
-    c.draw_text(sans_b, 12, x + 10, y + 18, "THE DAY IN NUMBERS", (250, 204, 21))
+    c.draw_text(sans_b, 12, x + 6, y + 18, "THE DAY IN NUMBERS", (250, 204, 21))
     yy = y + 26
     # Row spacing stretches with the box so the six figures fill a
     # taller strip instead of leaving a blank foot (25 at h=176).
     step = max(25, (h - 50) // 5)
     for n in numbers:
         vw = serif_b.text_width(n["value"], 16)
-        c.draw_text(serif_b, 16, x + 10, yy + 15, n["value"], (255, 255, 255))
-        lab = trunc(sans, 9, n["label"], w - vw - 28)
-        c.draw_text(sans, 9, x + 16 + vw, yy + 14, lab, (200, 205, 215))
+        c.draw_text(serif_b, 16, x + 6, yy + 15, n["value"], (255, 255, 255))
+        lab = trunc(sans, 9, n["label"], w - vw - 12)
+        c.draw_text(sans, 9, x + 6 + vw + 4, yy + 14, lab, (200, 205, 215))
         yy += step
         if n is not numbers[-1]:
-            c.hline(x + 10, yy - 2, w - 20, (60, 70, 95), 1)
+            c.hline(x + 6, yy - 2, w - 12, (60, 70, 95), 1)
 
 
 # Simplified continent outlines on a 0-100 x 0-50 grid.
@@ -1859,7 +1876,10 @@ CLUSTER_LABELS = {
 
 def draw_map(c, fonts, x, y, w, h):
     serif_b, sans, sans_b = fonts
-    c.draw_text(sans_b, 12, x, y + 14, "WHERE IT HAPPENED", NAVY)
+    # v18: title baseline 746, the same as the ALSO ON header
+    # baseline (both 12 pt, both at y + 12) -- before, the map
+    # title sat 2 px lower than the list header beside it.
+    c.draw_text(sans_b, 12, x, y + 12, "WHERE IT HAPPENED", NAVY)
     mx, my, mw, mh = x, y + 20, w, h - 44
     c.rect(mx, my, mw, mh, (226, 232, 240))
     for poly in CONTINENTS:
@@ -2022,21 +2042,25 @@ def main():
         c.draw_text(sans_b, 10, tx, 169, ev["time"], (255, 255, 255))
         c.draw_text(sans_b, 10, tx + tw + 4, 169, ev["label"], (200, 205, 215))
         tx += tw + 4 + lw + gap
-    # row 1: a true asymmetric hero lead -- story #1 spans two
-    # grid columns (377 px, ~2x its neighbours) with a 22 pt headline
-    # and an 86 px scene, so the top row is unmistakably anchored by
-    # one feature. The other two cards narrow to 193 (their headlines
-    # step to 15 pt and summaries to 3 lines, measured to fit with
-    # zero truncation) and the metrics sidebar narrows to 213 -- the
-    # exact minimum that keeps every numbers label untruncated.
+    # row 1 (v18, aligned): the whole page sits on ONE 5-column
+    # grid -- columns at 12, 213, 414, 615, 816 (193, 193, 193,
+    # 193, 196) with 8 px gutters, outer edges 12 and 1012. Story
+    # #1 spans the first two columns exactly (12..406, 394 px) with
+    # a 22 pt headline, so it is still unmistakably the lead; #2/#3
+    # take columns 3-4 (414, 615) and the metrics sidebar takes
+    # column 5 (816..1012, 196 px). Before v18 the hero was 377 px
+    # and the sidebar 213 px, so every row-1 seam sat 17 px left of
+    # the grid below it and the page read as two stacked grids.
+    # (The sidebar's labels fit at 196 px only with the tighter
+    # insets in draw_numbers -- measured, no label is truncated.)
     row1_y, row1_h = 180, 190
-    draw_card(c, fonts, featured[0], 12, row1_y, 377, row1_h, 1,
+    draw_card(c, fonts, featured[0], 12, row1_y, 394, row1_h, 1,
               region_color[featured[0]["region"]], hero=True)
-    xs1 = [397, 598]
+    xs1 = [414, 615]
     for i, st in enumerate(featured[1:3]):
         draw_card(c, fonts, st, xs1[i], row1_y, 193, row1_h, i + 2,
                   region_color[st["region"]], lead=True)
-    draw_numbers(c, fonts, data["numbers"], 799, row1_y, 213, row1_h)
+    draw_numbers(c, fonts, data["numbers"], 816, row1_y, 196, row1_h)
     # row 2 and row 3: five cards each, shifted down for the taller
     # hero row and shortened 2 px so the bottom sections still fit
     xs5 = [12, 213, 414, 615, 816]
