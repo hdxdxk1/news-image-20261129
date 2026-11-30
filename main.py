@@ -1873,26 +1873,38 @@ def draw_map(c, fonts, x, y, w, h):
     for lat in (-60, -30, 0, 30, 60):
         gy = my + (90 - lat) / 180.0 * mh
         c.hline(mx, int(gy), mw, (203, 211, 222), 1)
-    # also-on stories: small slate dots (drawn first)
-    for (lon, lat) in ALSO_ON_DOTS:
-        dx = mx + (lon + 180) / 360.0 * mw
-        dy = my + (90 - lat) / 180.0 * mh
-        c.circle(int(dx), int(dy), 2, DOT_SLATE)
-    # featured stories: numbered red circles on top, each with a
-    # soft red halo and a crisp white ring so the number reads.
-    # Cluster pins (Europe / Middle East) get a smaller halo and a
-    # smaller dot, and their numbers move out to labelled chips
-    # (CLUSTER_LABELS) so no two numbers ever overlap.
+    # featured halos first: the soft red glow is the bottom layer, so
+    # an also-on dot near a featured pin (Manila #27 under Taipei's
+    # halo) is not tinted by it.
     for i, (lon, lat) in enumerate(DOTS):
         dx = mx + (lon + 180) / 360.0 * mw
         dy = my + (90 - lat) / 180.0 * mh
         num = i + 1
         if num in CLUSTER_LABELS:
             _glow(c, int(dx), int(dy), 7, (220, 38, 38), 30)
+        else:
+            _glow(c, int(dx), int(dy), 11, (220, 38, 38), 40)
+    # also-on stories: small slate dots, on top of the halos (so
+    # Manila #27 renders pure slate) but under the red pin circles
+    # (so a dot sharing a featured pin's spot, e.g. Kyiv, stays
+    # hidden under the pin instead of punching a hole in it).
+    for (lon, lat) in ALSO_ON_DOTS:
+        dx = mx + (lon + 180) / 360.0 * mw
+        dy = my + (90 - lat) / 180.0 * mh
+        c.circle(int(dx), int(dy), 2, DOT_SLATE)
+    # featured stories: numbered red circles on top, each with a
+    # crisp white ring so the number reads.
+    # Cluster pins (Europe / Middle East) get a smaller dot, and
+    # their numbers move out to labelled chips (CLUSTER_LABELS) so
+    # no two numbers ever overlap.
+    for i, (lon, lat) in enumerate(DOTS):
+        dx = mx + (lon + 180) / 360.0 * mw
+        dy = my + (90 - lat) / 180.0 * mh
+        num = i + 1
+        if num in CLUSTER_LABELS:
             c.circle(int(dx), int(dy), 5, RED)
             _ring(c, int(dx), int(dy), 5, (255, 255, 255))
         else:
-            _glow(c, int(dx), int(dy), 11, (220, 38, 38), 40)
             c.circle(int(dx), int(dy), 6, RED)
             _ring(c, int(dx), int(dy), 6, (255, 255, 255))
             ns = 8 if num < 10 else 7
