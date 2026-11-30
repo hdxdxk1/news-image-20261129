@@ -640,6 +640,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 PAPER = (250, 247, 239)
 INK = (17, 24, 39)
 NAVY = (15, 32, 64)
+DEEP = (8, 18, 40)
 RED = (163, 22, 33)
 GREY = (100, 100, 105)
 LIGHT = (238, 234, 224)
@@ -848,74 +849,111 @@ def _ring(c, cx, cy, r, color):
                 c.set_pixel(xx, yy, color)
 
 
+def _wave(c, x0, x1, wy, amp, color):
+    """A thin sine-curve ribbon (one wave line) from x0 to x1."""
+    step = 4
+    n = max(2, (x1 - x0) // step)
+    pts = []
+    for i in range(n + 1):
+        px = x0 + i * step
+        pts.append((px, wy + amp * math.sin((px - x0) * 2 * math.pi / 52)))
+    for i in range(n, -1, -1):
+        px = x0 + i * step
+        pts.append((px, wy + amp * math.sin((px - x0) * 2 * math.pi / 52) + 2))
+    c.fill_polygon(pts, color)
+
+
 def scene_ship(c, x, y, w, h):
-    # Iran says two tankers hit mines in Hormuz: tanker at sea,
-    # a spiky sea mine beside it, an explosion burst above the mine.
+    # Iran says two tankers hit mines in Hormuz: an angled tanker
+    # crossing a sunset strait, a spiky sea mine beside it, an
+    # explosion burst with smoke plumes rising from it.
     # sunset sky and sea, sun low on the right
-    _vgrad(c, x, y, w, h - 22, (250, 178, 108), (236, 140, 90))
-    _glow(c, x + w - 48, y + 12, 15, (255, 214, 140), 80)
-    _soft_disc(c, x + 70, y + 8, 9, (255, 220, 180), 35)
+    _vgrad(c, x, y, w, h - 26, (250, 178, 108), (236, 140, 90))
+    _glow(c, x + w - 58, y + 13, 15, (255, 214, 140), 80)
+    _soft_disc(c, x + w - 70, y + 10, 9, (255, 220, 180), 35)
     # two thin clouds drifting over the strait
-    _soft_disc(c, x + 88, y + 5, 7, (255, 228, 196), 30)
-    _soft_disc(c, x + 118, y + 9, 5, (255, 228, 196), 25)
-    _vgrad(c, x, y + h - 22, w, 22, (70, 128, 168), (38, 84, 126))
-    # layered wave lines on the water, kept clear of the badge
-    for wy in (y + h - 16, y + h - 8):
-        wx = x + 10
-        while wx < x + w - 64:
-            c.hline(wx, wy, 18, (120, 170, 205), 1)
-            wx += 28
+    _soft_disc(c, x + 100, y + 6, 7, (255, 228, 196), 30)
+    _soft_disc(c, x + 140, y + 10, 5, (255, 228, 196), 25)
+    _vgrad(c, x, y + h - 26, w, 26, (70, 128, 168), (38, 84, 126))
+    # curved wave ribbons on the water, kept clear of the badge
+    for wy, col in ((y + h - 21, (125, 175, 210)),
+                    (y + h - 13, (140, 185, 215)),
+                    (y + h - 6, (160, 200, 225))):
+        _wave(c, x + 6, x + w - 70, wy, 2, col)
     # sun reflection: short bright streaks on the water, moved left
     # so they no longer pass under the credibility badge
     for i, yy in enumerate((y + h - 19, y + h - 14, y + h - 9, y + h - 4)):
         c.hline(x + w - 104, yy, 30 - i * 5, (255, 205, 130), 2)
-    # hull with a red waterline and a lit deck edge
-    c.fill_polygon([(x + 8, y + h - 34), (x + w - 8, y + h - 34),
-                    (x + w - 22, y + h - 18), (x + 22, y + h - 18)],
-                   (30, 41, 59))
-    c.hline(x + 10, y + h - 34, w - 20, (90, 120, 150), 2)
-    c.hline(x + 22, y + h - 19, w - 44, (220, 38, 38), 2)
-    # containers: bright top edge, dark side
+    # angled hull: the deck slopes gently down toward a raked bow
+    deck0 = (x + 118, y + h - 48)
+    deck1 = (x + w - 66, y + h - 38)
+    hull = [deck0, deck1, (x + w - 16, y + h - 24),
+            (x + w - 30, y + h - 20), (x + 126, y + h - 20)]
+    c.fill_polygon(hull, (30, 41, 59))
+    # lit deck edge (two parallel lines along the slope)
+    _line(c, deck0[0], deck0[1], deck1[0], deck1[1], (110, 140, 170))
+    _line(c, deck0[0], deck0[1] + 1, deck1[0], deck1[1] + 1, (90, 120, 150))
+    # red waterline just above the hull's bottom edge
+    _line(c, x + 128, y + h - 22, x + w - 32, y + h - 22, RED)
+    _line(c, x + 128, y + h - 21, x + w - 32, y + h - 21, RED)
+    # containers: parallelograms leaning with the deck slope
     cols = [(220, 38, 38), (234, 88, 12), (37, 99, 235), (22, 163, 74),
             (234, 179, 8)]
-    cw = (w - 40) // 5
+    zone0, zone1 = x + 126, x + w - 78
+    cw = (zone1 - zone0) // 5
+
+    def deck_y(px):
+        return y + h - 48 + (px - x - 118) * 10 // (w - 184)
     for i, col in enumerate(cols):
-        c.rect(x + 20 + i * cw, y + h - 52, cw - 2, 18, col)
+        bx0 = zone0 + i * cw
+        bx1 = bx0 + cw - 3
+        quad = [(bx0, deck_y(bx0)), (bx1, deck_y(bx1)),
+                (bx1 + 3, deck_y(bx1) - 18), (bx0 + 3, deck_y(bx0) - 18)]
+        c.fill_polygon(quad, col)
         light = tuple(min(255, ch + 70) for ch in col)
-        c.rect(x + 20 + i * cw, y + h - 52, cw - 2, 3, light)
-    # bridge, mid-ship so it stays clear of the tag
-    c.rect(x + w // 2 - 6, y + h - 64, 12, 12, (245, 245, 245))
-    c.rect(x + w // 2 - 6, y + h - 64, 12, 3, (200, 220, 240))
+        top = [(bx0 + 3, deck_y(bx0) - 18), (bx1 + 3, deck_y(bx1) - 18),
+               (bx1 + 3, deck_y(bx1) - 15), (bx0 + 3, deck_y(bx0) - 15)]
+        c.fill_polygon(top, light)
+    # bridge tower mid-ship, leaning with the hull, window band
+    bx = x + w // 2 - 8
+    by = deck_y(bx)
+    tower = [(bx, by), (bx + 14, by), (bx + 16, by - 14), (bx + 2, by - 14)]
+    c.fill_polygon(tower, (245, 245, 245))
+    c.fill_polygon([(bx + 2, by - 13), (bx + 15, by - 13),
+                    (bx + 15, by - 9), (bx + 2, by - 9)], (30, 60, 90))
+    _line(c, bx + 9, by - 14, bx + 9, by - 22, (245, 245, 245))
     # sea mine: black ball with spikes, floating left of the ship
-    mx, my = x + 26, y + h - 12
+    mx, my = x + 30, y + h - 14
     c.circle(mx, my, 5, (17, 24, 39))
     c.circle(mx - 2, my - 2, 2, (90, 90, 90))
     for dx, dy in ((-7, 0), (7, 0), (0, -7), (0, 7),
                    (-5, -5), (5, -5), (-5, 5), (5, 5)):
         c.circle(mx + dx, my + dy, 1, (17, 24, 39))
     # explosion burst above the mine, layered: glow, orange star,
-    # red core, white flash, and a smoke column rising from it
-    _glow(c, x + 52, y + 14, 14, (255, 150, 60), 70)
-    c.fill_polygon(_star_points(x + 52, y + 14, 11, 4), (234, 179, 8))
-    c.fill_polygon(_star_points(x + 52, y + 14, 5, 2), (220, 38, 38))
-    c.fill_polygon(_star_points(x + 52, y + 14, 3, 1), (255, 240, 200))
-    _soft_disc(c, x + 56, y + 10, 6, (110, 110, 110), 65)
-    _soft_disc(c, x + 61, y + 6, 5, (130, 130, 130), 60)
-    _soft_disc(c, x + 66, y + 3, 3, (150, 150, 150), 50)
+    # red core, white flash
+    _glow(c, x + 58, y + 16, 14, (255, 150, 60), 70)
+    c.fill_polygon(_star_points(x + 58, y + 16, 11, 4), (234, 179, 8))
+    c.fill_polygon(_star_points(x + 58, y + 16, 5, 2), (220, 38, 38))
+    c.fill_polygon(_star_points(x + 58, y + 16, 3, 1), (255, 240, 200))
+    # smoke plumes rising from the burst, drifting right with the
+    # wind; every disc stays inside the scene (top edge y+1)
+    _soft_disc(c, x + 64, y + 12, 6, (110, 110, 110), 65)
+    _soft_disc(c, x + 72, y + 7, 5, (125, 125, 125), 55)
+    _soft_disc(c, x + 80, y + 5, 4, (140, 140, 140), 45)
+    _soft_disc(c, x + 88, y + 4, 3, (155, 155, 155), 35)
     # crisp hull outline, container seams, and a second mine
     # drifting right of the ship, clear of the credibility chip
-    _outline_polygon(c, [(x + 8, y + h - 34), (x + w - 8, y + h - 34),
-                         (x + w - 22, y + h - 18), (x + 22, y + h - 18)],
-                     (16, 24, 40))
+    _outline_polygon(c, hull, (16, 24, 40))
     for i in range(1, 5):
-        cx = x + 20 + i * cw
-        c.vline(cx - 1, y + h - 52, 18, (16, 24, 40), 1)
-    mx2, my2 = x + w - 70, y + h - 10
+        cx = zone0 + i * cw
+        _line(c, cx - 1, deck_y(cx), cx + 2, deck_y(cx) - 18, (16, 24, 40))
+    mx2, my2 = x + w - 72, y + h - 12
     c.circle(mx2, my2, 4, (17, 24, 39))
     for dx, dy in ((-6, 0), (6, 0), (0, -6), (0, 6),
                    (-4, -4), (4, -4), (-4, 4), (4, 4)):
         c.circle(mx2 + dx, my2 + dy, 1, (17, 24, 39))
     _glow(c, mx2, my2 - 8, 8, (255, 150, 60), 45)
+    _soft_disc(c, mx2 + 4, my2 - 12, 3, (130, 130, 130), 45)
 
 
 def scene_ballot(c, x, y, w, h):
@@ -1578,10 +1616,12 @@ SCENES = {
 
 # ------------------------------------------------------------------ layout
 
-def draw_card(c, fonts, story, x, y, w, h, num, region_color):
+def draw_card(c, fonts, story, x, y, w, h, num, region_color, hero=False,
+              lead=False):
     serif_b, sans, sans_b = fonts
-    # scene
-    scene_h = 64
+    # scene: the hero lead gets a taller scene (64 -> 86) so the
+    # illustration is visibly larger at thumbnail scale.
+    scene_h = 86 if hero else 64
     SCENES[story["id"]](c, x, y, w, scene_h)
     # number badge
     bx, by = x + 6, y + 6
@@ -1612,36 +1652,54 @@ def draw_card(c, fonts, story, x, y, w, h, num, region_color):
     sw = sans_b.text_width(src, 10)
     c.draw_text(sans_b, 10, x + w - sw - 2, ry, src, GREY)
     # headline box: top at scene + 20, 20 px per line. Headlines are
-    # capped at 2 lines and the summary always gets its 2 lines, so
+    # capped at 2 lines and the summary always gets its lines, so
     # no sentence is ever cut short by a 3-line headline.
+    # The hero lead gets a larger headline (17 -> 22 pt, leading 25)
+    # so it reads as the front page's focal point. Row-1 secondary
+    # cards are narrower (193 px) than the v13 row-1 cards, so their
+    # headlines step down to 15 pt (leading 19) and their summaries
+    # may use 3 lines -- measured: every headline and summary still
+    # fits with zero truncation.
+    hsize = 22 if hero else (15 if lead else 17)
+    hlead = 25 if hero else (19 if lead else 20)
     htop = y + scene_h + 20
-    hlines = fit_lines(serif_b, 17, story["headline"], w - 4, 2)
+    hlines = fit_lines(serif_b, hsize, story["headline"], w - 4, 2)
     n_h = len(hlines)
-    draw_lines(c, serif_b, 17, x + 2, htop + 17, hlines, INK, 20)
-    # summary box: below headline, 13 px per line, always 2 lines.
-    # fit_lines trims any overflow to a complete clause + ellipsis.
-    stop = htop + n_h * 20 + 2
-    slines = fit_lines(sans, 11, story["summary"], w - 4, 2)
+    draw_lines(c, serif_b, hsize, x + 2, htop + hsize, hlines, INK, hlead)
+    # summary box: below headline, 13 px per line. Row-1 secondary
+    # cards get 3 lines (their summaries are the longest); every
+    # other card keeps 2. fit_lines trims any overflow to a complete
+    # clause + ellipsis -- the checker asserts no ellipsis anywhere.
+    stop = htop + n_h * hlead + 2
+    slines = fit_lines(sans, 11, story["summary"], w - 4, 3 if lead else 2)
     draw_lines(c, sans, 11, x + 2, stop + 11, slines, (60, 60, 60), 13)
-    # why it matters: fixed strip at the bottom of the card
+    # why it matters: fixed strip at the bottom of the card. The
+    # text is a darker grey than v13 (90 -> 70) so it stays readable
+    # at thumbnail scale; the red bar keeps the label distinct.
+    # Hierarchy is preserved: headline INK, summary (60), WHY (70).
     why = story.get("why", "")
     if why:
         c.rect(x + 2, y + h - 13, 3, 10, RED)
         wl = fit_trunc(sans, 9, "WHY IT MATTERS  " + why, w - 10)
-        c.draw_text(sans, 9, x + 8, y + h - 4, wl, (90, 90, 90))
+        c.draw_text(sans, 9, x + 8, y + h - 4, wl, (70, 70, 70))
 
 
 def draw_numbers(c, fonts, numbers, x, y, w, h):
     serif_b, sans, sans_b = fonts
-    c.rect(x, y, w, h, NAVY)
+    # Deeper ink than the timeline/footer navy: the metrics strip
+    # reads as the masthead's companion block.
+    c.rect(x, y, w, h, DEEP)
     c.draw_text(sans_b, 12, x + 10, y + 18, "THE DAY IN NUMBERS", (250, 204, 21))
     yy = y + 26
+    # Row spacing stretches with the box so the six figures fill a
+    # taller strip instead of leaving a blank foot (25 at h=176).
+    step = max(25, (h - 50) // 5)
     for n in numbers:
         vw = serif_b.text_width(n["value"], 16)
         c.draw_text(serif_b, 16, x + 10, yy + 15, n["value"], (255, 255, 255))
         lab = trunc(sans, 9, n["label"], w - vw - 28)
         c.draw_text(sans, 9, x + 16 + vw, yy + 14, lab, (200, 205, 215))
-        yy += 25
+        yy += step
         if n is not numbers[-1]:
             c.hline(x + 10, yy - 2, w - 20, (60, 70, 95), 1)
 
@@ -1770,6 +1828,25 @@ ALSO_ON_DOTS = [
 
 DOT_SLATE = (70, 85, 110)
 
+# De-cluttered labels for the Europe / Middle East cluster: the 8
+# featured pins there sit within ~45x35 px, so their numbers are
+# unreadable inside the circles. DOT positions stay at their true
+# verified locations; only the number LABELS move out to small red
+# chips around the cluster, joined by 1 px orthogonal leader lines.
+# Chips are (chip_x, chip_y, chip_w); leaders are axis-aligned
+# segments (x0, y0, x1, y1) from the chip edge to the dot edge.
+# Coordinates are absolute page pixels (map at x=764, y=734).
+CLUSTER_LABELS = {
+    13: (854, 780, 15, [(881, 786, 869, 786)]),
+    2: (854, 797, 12, [(881, 802, 866, 802)]),
+    5: (910, 761, 12, [(916, 778, 916, 772)]),
+    6: (883, 763, 12, [(909, 785, 889, 774)]),
+    8: (942, 788, 12, [(928, 800, 942, 793)]),
+    4: (882, 820, 12, [(909, 810, 894, 820)]),
+    1: (946, 824, 12, [(930, 815, 946, 824)]),
+    3: (930, 832, 12, [(922, 819, 930, 832)]),
+}
+
 
 def draw_map(c, fonts, x, y, w, h):
     serif_b, sans, sans_b = fonts
@@ -1799,18 +1876,41 @@ def draw_map(c, fonts, x, y, w, h):
         dy = my + (90 - lat) / 180.0 * mh
         c.circle(int(dx), int(dy), 2, DOT_SLATE)
     # featured stories: numbered red circles on top, each with a
-    # soft red halo and a crisp white ring so the number reads
+    # soft red halo and a crisp white ring so the number reads.
+    # Cluster pins (Europe / Middle East) get a smaller halo and a
+    # smaller dot, and their numbers move out to labelled chips
+    # (CLUSTER_LABELS) so no two numbers ever overlap.
     for i, (lon, lat) in enumerate(DOTS):
         dx = mx + (lon + 180) / 360.0 * mw
         dy = my + (90 - lat) / 180.0 * mh
-        _glow(c, int(dx), int(dy), 11, (220, 38, 38), 40)
-        c.circle(int(dx), int(dy), 6, RED)
-        _ring(c, int(dx), int(dy), 6, (255, 255, 255))
-        num = str(i + 1)
-        ns = 8 if len(num) == 1 else 7
-        tw = sans_b.text_width(num, ns)
-        c.draw_text(sans_b, ns, int(dx) - tw / 2, int(dy) + 4,
-                    num, (255, 255, 255))
+        num = i + 1
+        if num in CLUSTER_LABELS:
+            _glow(c, int(dx), int(dy), 7, (220, 38, 38), 30)
+            c.circle(int(dx), int(dy), 5, RED)
+            _ring(c, int(dx), int(dy), 5, (255, 255, 255))
+        else:
+            _glow(c, int(dx), int(dy), 11, (220, 38, 38), 40)
+            c.circle(int(dx), int(dy), 6, RED)
+            _ring(c, int(dx), int(dy), 6, (255, 255, 255))
+            ns = 8 if num < 10 else 7
+            tw = sans_b.text_width(str(num), ns)
+            c.draw_text(sans_b, ns, int(dx) - tw / 2, int(dy) + 4,
+                        str(num), (255, 255, 255))
+    # leader lines first, then the number chips on top (white border,
+    # red face, white number) so every cluster number reads cleanly.
+    # Each leader is one short direct line from its dot's edge to its
+    # chip's edge (Bresenham, so diagonals are as crisp as the
+    # axis-aligned ones).
+    for num, (cx, cy, cw, segs) in CLUSTER_LABELS.items():
+        for (x0, y0, x1, y1) in segs:
+            _line(c, x0, y0, x1, y1, RED)
+    for num, (cx, cy, cw, segs) in CLUSTER_LABELS.items():
+        c.rect(cx - 1, cy - 1, cw + 2, 13, (255, 255, 255))
+        c.rect(cx, cy, cw, 11, RED)
+        ns = 8 if num < 10 else 7
+        tw = sans_b.text_width(str(num), ns)
+        c.draw_text(sans_b, ns, cx + (cw - tw) / 2, cy + 9,
+                    str(num), (255, 255, 255))
     c.draw_text(sans_b, 10, x, y + h - 8,
                 "numbered: pictured \u00b7 dot: also on Sun",
                 GREY)
@@ -1838,11 +1938,14 @@ def main():
     right = "41 STORIES  \u00b7  11 REGIONS  \u00b7  13 SCENES  \u00b7  1 MAP"
     rw = sans_b.text_width(right, 10)
     c.draw_text(sans_b, 10, 1024 - 12 - rw, 14, right, INK)
-    c.hline(0, 18, 1024, INK, 2)
-    # masthead
+    # masthead: a deep-ink band (deeper than the navy strips) with
+    # the date in paper-white, so the nameplate is the first thing
+    # the eye lands on at thumbnail scale. The band's own edge
+    # replaces the old rule under the top bar.
+    c.rect(0, 20, 1024, 84, DEEP)
     title = "Sunday 29 November 2026"
     tw = serif_b.text_width(title, 62)
-    c.draw_text(serif_b, 62, (1024 - tw) / 2, 84, title, NAVY)
+    c.draw_text(serif_b, 62, (1024 - tw) / 2, 84, title, PAPER)
     c.hline(0, 102, 1024, RED, 2)
     # red subhead: top three headlines
     subs = [featured[0]["headline"], featured[1]["headline"],
@@ -1895,22 +1998,31 @@ def main():
         c.draw_text(sans_b, 10, tx, 169, ev["time"], (255, 255, 255))
         c.draw_text(sans_b, 10, tx + tw + 4, 169, ev["label"], (200, 205, 215))
         tx += tw + 4 + lw + gap
-    # row 1: three featured cards + numbers sidebar
-    row1_y, row1_h = 180, 176
-    xs1 = [12, 265, 518]
-    for i, st in enumerate(featured[0:3]):
-        draw_card(c, fonts, st, xs1[i], row1_y, 245, row1_h, i + 1,
-                  region_color[st["region"]])
-    draw_numbers(c, fonts, data["numbers"], 771, row1_y, 241, row1_h)
-    # row 2 and row 3: five cards each
+    # row 1: a true asymmetric hero lead -- story #1 spans two
+    # grid columns (377 px, ~2x its neighbours) with a 22 pt headline
+    # and an 86 px scene, so the top row is unmistakably anchored by
+    # one feature. The other two cards narrow to 193 (their headlines
+    # step to 15 pt and summaries to 3 lines, measured to fit with
+    # zero truncation) and the metrics sidebar narrows to 213 -- the
+    # exact minimum that keeps every numbers label untruncated.
+    row1_y, row1_h = 180, 190
+    draw_card(c, fonts, featured[0], 12, row1_y, 377, row1_h, 1,
+              region_color[featured[0]["region"]], hero=True)
+    xs1 = [397, 598]
+    for i, st in enumerate(featured[1:3]):
+        draw_card(c, fonts, st, xs1[i], row1_y, 193, row1_h, i + 2,
+                  region_color[st["region"]], lead=True)
+    draw_numbers(c, fonts, data["numbers"], 799, row1_y, 213, row1_h)
+    # row 2 and row 3: five cards each, shifted down for the taller
+    # hero row and shortened 2 px so the bottom sections still fit
     xs5 = [12, 213, 414, 615, 816]
     ws5 = [193, 193, 193, 193, 196]
-    for row, y0 in enumerate((364, 544)):
+    for row, y0 in enumerate((378, 556)):
         for i, st in enumerate(featured[3 + row * 5:8 + row * 5]):
-            draw_card(c, fonts, st, xs5[i], y0, ws5[i], 172, 4 + row * 5 + i,
+            draw_card(c, fonts, st, xs5[i], y0, ws5[i], 170, 4 + row * 5 + i,
                       region_color[st["region"]])
     # also-on list + map
-    ay = 724
+    ay = 734
     c.draw_text(sans_b, 12, 12, ay + 12, "ALSO ON SUNDAY 29 NOVEMBER",
                 NAVY)
     cnt = "28 more stories, each with its source"
@@ -1951,10 +2063,10 @@ def main():
                 cw2 = sans_b.text_width(src, 8)
                 c.draw_text(sans_b, 8, sx + cw2 + 3, yy, "CLAIM", RED)
             yy += 19
-    draw_map(c, fonts, 764, ay, 248, 216)
+    draw_map(c, fonts, 764, ay, 248, 206)
     # footer: date check + legend
-    fy = 944
-    c.rect(0, fy, 1024, 40, NAVY)
+    fy = 946
+    c.rect(0, fy, 1024, 38, NAVY)
     dc = fit_lines(sans_b, 12, "DATE CHECK  " + data["date_check"], 1000, 2)
     ly = fy + 15
     for ln in dc[:2]:
