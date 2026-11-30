@@ -1,1 +1,404 @@
-{"date":"2026-11-29","date_check":"Every story here happened, or was first reported, on Sunday 29 November 2026. Still to come: Spain counts its votes tonight; the US Supreme Court opens its December sitting on Monday; New Zealand's coalition talks continue.","day":"Sunday, 29 November 2026","featured":["me1","eu1","me2","me3","uk1","uk2","us1","us2","ap1","sa1","af1","la1","sp1"],"numbers":[{"label":"Drones downed, Russia says","value":"1,246"},{"label":"Rials per dollar","value":"3,000,000"},{"label":"US measles cases in 2026","value":"5,800"},{"label":"Thanksgiving storm outages","value":"900,000"},{"label":"Confirmed Ebola cases","value":"12,000"},{"label":"Killed in floods in Ecuador","value":"34"}],"stories":[{"headline":"Iran says two tankers hit mines in Hormuz","id":"me1","region":"Middle East","source":"Reuters","summary":"Iran's Guards say two oil tankers struck naval mines in the Strait of Hormuz; the rial breaks 3 million to the dollar for the first time."},{"headline":"Pakistan sends troops to Saudi Arabia","id":"me2","region":"Middle East","source":"France 24","summary":"Pakistan deploys troops to allied Saudi Arabia as Houthi attacks on the kingdom escalate."},{"headline":"Netanyahu offers Eisenkot first turn","id":"me3","region":"Middle East","source":"NYT","summary":"Netanyahu says he will let Gadi Eisenkot serve first as prime minister in a rotating unity government."},{"headline":"Houthis claim strikes on Riyadh airport","id":"me4","region":"Middle East","source":"AP","summary":"Yemen's Houthis claim attacks on King Khalid airport and Saudi refineries and power plants."},{"headline":"Two MSF staff killed in Gaza strike","id":"me5","region":"Middle East","source":"MSF","summary":"Two Doctors Without Borders staff are killed in a strike on a clinic in Gaza; Israel says the targets were Hamas operatives."},{"headline":"Russia says it downed 1,246 drones","id":"uk1","region":"Ukraine & Russia","source":"AP","summary":"Russia says it shot down 1,246 Ukrainian drones overnight, among the highest counts of the war."},{"headline":"Zelenskyy warns of attack on power grid","id":"uk2","region":"Ukraine & Russia","source":"AP","summary":"Zelenskyy warns Russia is preparing a major attack on Ukraine's energy infrastructure and critical services."},{"headline":"Zelenskyy orders Crimean Bridge destroyed","id":"uk3","region":"Ukraine & Russia","source":"Telegraph","summary":"The Telegraph reports Zelenskyy has ordered the Crimean Bridge completely destroyed after new attacks."},{"headline":"140 drones hit Ukraine overnight, 3 killed","id":"uk4","region":"Ukraine & Russia","source":"WorldBriefNow","summary":"Russia fires 140 drones at Ukraine overnight, killing at least three; a 14-year-old girl is pulled alive from rubble in Zaporizhzhia."},{"headline":"Zaporizhzhia runs on diesel, IAEA seeks truce","id":"uk5","region":"Ukraine & Russia","source":"IAEA","summary":"Europe's largest nuclear plant has run on diesel since 25 November; the IAEA seeks a ninth ceasefire to repair its power line."},{"headline":"Trump brings Tyson to Syracuse rally","id":"us1","region":"United States","source":"Fox News","summary":"Trump brings Mike Tyson to a rally for Republican candidates and names Kayleigh as his new press secretary."},{"headline":"Biggest US bank failure in two years","id":"us2","region":"United States","source":"FDIC","summary":"Regulators close Indiana's United Fidelity Bank, the largest US bank failure since Republic Bank in April 2024."},{"headline":"US measles cases top 5,800, most since 1991","id":"us3","region":"United States","source":"CDC","summary":"The CDC reports more than 5,800 confirmed measles cases in 2026, the most of any year since 1991."},{"headline":"ICE agent faces six years in Minnesota case","id":"us4","region":"United States","source":"WorldBriefNow","summary":"An ICE agent faces up to six years in prison on a Minnesota assault charge; lawyers warn of a flood of local prosecutions."},{"headline":"DEA cartel hotline angers Mexico","id":"us5","region":"United States","source":"CBS","summary":"Mexico's president blasts the DEA after it sets up anonymous cartel tip lines in the country."},{"headline":"Supreme Court opens December sitting Monday","id":"us6","region":"United States","source":"WorldBriefNow","summary":"The Supreme Court opens its December sitting Monday with a Title IX case and a fight over green cards."},{"headline":"Spain votes in snap election","id":"eu1","region":"Europe","source":"OneTurn","summary":"Spain holds a snap general election; polls put the conservative People's Party first, needing far-right Vox to govern."},{"headline":"UK welfare department hit by cyberattack","id":"eu2","region":"Europe","source":"Reuters","summary":"Britain confirms a cyberattack on its welfare and pensions department; systems are pulled offline as a precaution."},{"headline":"Swiss vote on looser arms export rules","id":"eu3","region":"Europe","source":"Reuters","summary":"Voters in Switzerland are expected to approve looser rules on arms exports."},{"headline":"Tear gas at protests in Tirana","id":"eu4","region":"Europe","source":"AP","summary":"Large protests in Tirana, Albania, are met with tear gas, rubber bullets and water cannons."},{"headline":"France proposes UNIFIL drawdown","id":"eu5","region":"Europe","source":"AP","summary":"France proposes a UNIFIL drawdown as Lebanon-Israel talks resume."},{"headline":"KMT keeps Taipei in local vote","id":"ap1","region":"Asia-Pacific","source":"Reuters","summary":"Taipei mayor Chiang Wan-an of the opposition Kuomintang wins a second term; the DPP surges nationwide."},{"headline":"Duterte's ICC trial begins","id":"ap2","region":"Asia-Pacific","source":"AP","summary":"Former Philippine president Rodrigo Duterte, 81, faces trial at the International Criminal Court for crimes against humanity."},{"headline":"Myanmar airstrikes kill 60+, at a wedding","id":"ap3","region":"Asia-Pacific","source":"AP","summary":"Myanmar military airstrikes kill more than 60 civilians, including guests at a wedding."},{"headline":"Magnitude 6.7 quake strikes Kamchatka","id":"ap4","region":"Asia-Pacific","source":"Reuters","summary":"A magnitude 6.7 earthquake strikes Russia's Kamchatka region."},{"headline":"North Koreans 'jailed for being Christian'","id":"ap5","region":"Asia-Pacific","source":"TFI","summary":"North Koreans say they were spied on, beaten and jailed for being Christian."},{"headline":"Blast near Afghan school kills 10 students","id":"sa1","region":"South Asia","source":"AP","summary":"An explosion near a school in Asadabad, Kunar province, kills 10 students and wounds 110 people."},{"headline":"Hasina return plan stokes Dhaka-Delhi crisis","id":"sa2","region":"South Asia","source":"AP","summary":"Sheikh Hasina's December return plan stokes a crisis between Dhaka and Delhi."},{"headline":"Uganda starts first mRNA Ebola trial","id":"af1","region":"Africa","source":"OneTurn","summary":"Uganda begins Africa's first trial of an mRNA Ebola vaccine."},{"headline":"Ebola cases pass 12,000","id":"af2","region":"Africa","source":"WHO","summary":"Confirmed Ebola cases pass 12,000, with the EU rating the risk to Europe as very low."},{"headline":"Somali pirates seize UAE ship","id":"af3","region":"Africa","source":"AP","summary":"Somali pirates seize a UAE ship in the first attack from Yemen."},{"headline":"NZ PM in 'constructive' coalition talks","id":"oc1","region":"Oceania","source":"Reuters","summary":"New Zealand PM Christopher Luxon holds talks with the Opportunity Party to keep his coalition in power after a hung election."},{"headline":"Australia drops Nathan Lyon for NZ Tests","id":"oc2","region":"Oceania","source":"CricketTimes","summary":"Australia leaves veteran spinner Nathan Lyon out of the squad for the Test series against New Zealand."},{"headline":"Floods kill 34 in Ecuador","id":"la1","region":"Latin America","source":"AP","summary":"Floods kill 34 in Ecuador as El Nino drenches Peru and Ecuador."},{"headline":"Protests in Puerto Rico over living costs","id":"la2","region":"Latin America","source":"CBS","summary":"Protesters take to the streets in Puerto Rico's capital as the standard of living deteriorates."},{"headline":"UN expert Albanese arrives in Mexico","id":"la3","region":"Latin America","source":"Le Monde","summary":"UN expert Francesca Albanese arrives in Mexico after a Costa Rica ordeal."},{"headline":"Everton hold Liverpool 1-1 in derby","id":"sp1","region":"Sport & Culture","source":"Sportradar","summary":"Everton draw 1-1 with Liverpool in the Merseyside derby at Hill Dickinson Stadium."},{"headline":"Man Utd thrashed 4-0 by Brentford","id":"sp2","region":"Sport & Culture","source":"Sportradar","summary":"Manchester United lose 4-0 at home to Brentford in the Premier League."},{"headline":"Pizza Hut co-founder Dan Carney dies","id":"sp3","region":"Sport & Culture","source":"AP","summary":"Pizza Hut co-founder Dan Carney dies, close to 70 years after the company was launched."},{"headline":"Hera finds stadium-sized crater on Dimorphos","id":"ft1","region":"Faith & Tech","source":"ESA","summary":"ESA's Hera mission finds a stadium-sized crater on asteroid Dimorphos."},{"headline":"Nvidia reinstates Huang as CEO","id":"ft2","region":"Faith & Tech","source":"Reuters","summary":"Nvidia's board reinstates Jensen Huang as CEO, less than two weeks after he resigned."}]}
+{
+  "date": "2026-11-29",
+  "date_check": "Every story here happened, or was first reported, on Sunday 29 November 2026. Left out on purpose: S&P cuts France, Black Friday (Fri 27). Still to come: Spain counts its votes tonight; the US Supreme Court opens Monday; NZ coalition talks continue.",
+  "day": "Sunday, 29 November 2026",
+  "featured": [
+    "me1",
+    "eu1",
+    "me2",
+    "me3",
+    "uk1",
+    "uk2",
+    "us1",
+    "us2",
+    "ap1",
+    "sa1",
+    "af1",
+    "la1",
+    "sp1"
+  ],
+  "numbers": [
+    {
+      "label": "Drones downed, Russia says",
+      "value": "1,246"
+    },
+    {
+      "label": "Rials per dollar",
+      "value": "3,000,000"
+    },
+    {
+      "label": "US measles cases in 2026",
+      "value": "5,800"
+    },
+    {
+      "label": "Thanksgiving storm outages",
+      "value": "900,000"
+    },
+    {
+      "label": "Confirmed Ebola cases",
+      "value": "12,000"
+    },
+    {
+      "label": "Killed in floods in Ecuador",
+      "value": "34"
+    }
+  ],
+  "stories": [
+    {
+      "headline": "Iran says two tankers hit mines in Hormuz",
+      "id": "me1",
+      "region": "Middle East",
+      "source": "Reuters",
+      "summary": "Iran's Guards say two oil tankers struck naval mines in the Strait of Hormuz; the rial breaks 3 million to the dollar for the first time.",
+      "tag": "MINES",
+      "why": "a fifth of world oil",
+      "credibility": "CLAIM"
+    },
+    {
+      "headline": "Pakistan sends troops to Saudi Arabia",
+      "id": "me2",
+      "region": "Middle East",
+      "source": "France 24",
+      "summary": "Pakistan deploys troops to allied Saudi Arabia as Houthi attacks on the kingdom escalate.",
+      "tag": "TROOPS",
+      "why": "Riyadh's war widens",
+      "credibility": "REPORTED"
+    },
+    {
+      "headline": "Netanyahu offers Eisenkot first turn",
+      "id": "me3",
+      "region": "Middle East",
+      "source": "NYT",
+      "summary": "Netanyahu says he will let Gadi Eisenkot serve first as prime minister in a rotating unity government.",
+      "tag": "UNITY",
+      "why": "deadlock could end",
+      "credibility": "REPORTED"
+    },
+    {
+      "headline": "Houthis claim Riyadh airport hits",
+      "id": "me4",
+      "region": "Middle East",
+      "source": "AP",
+      "summary": "Yemen's Houthis claim attacks on King Khalid airport and Saudi refineries and power plants."
+    },
+    {
+      "headline": "2 MSF staff killed in Gaza strike",
+      "id": "me5",
+      "region": "Middle East",
+      "source": "MSF",
+      "summary": "Two Doctors Without Borders staff are killed in a strike on a clinic in Gaza; Israel says the targets were Hamas operatives."
+    },
+    {
+      "headline": "Russia says it downed 1,246 drones",
+      "id": "uk1",
+      "region": "Ukraine & Russia",
+      "source": "AP",
+      "summary": "Russia says it shot down 1,246 Ukrainian drones overnight, among the highest counts of the war.",
+      "tag": "1,246 DOWNED",
+      "why": "past 1,000 a night",
+      "credibility": "CLAIM"
+    },
+    {
+      "headline": "Zelenskyy warns of attack on power grid",
+      "id": "uk2",
+      "region": "Ukraine & Russia",
+      "source": "AP",
+      "summary": "Zelenskyy warns Russia is preparing a major attack on Ukraine's energy infrastructure and critical services.",
+      "tag": "GRID",
+      "why": "winter bites",
+      "credibility": "OFFICIAL"
+    },
+    {
+      "headline": "Zelenskyy: raze Crimea bridge",
+      "id": "uk3",
+      "region": "Ukraine & Russia",
+      "source": "Telegraph",
+      "summary": "The Telegraph reports Zelenskyy has ordered the Crimean Bridge completely destroyed after new attacks."
+    },
+    {
+      "headline": "140 drones hit Ukraine, 3 killed",
+      "id": "uk4",
+      "region": "Ukraine & Russia",
+      "source": "WorldBriefNow",
+      "summary": "Russia fires 140 drones at Ukraine overnight, killing at least three; a 14-year-old girl is pulled alive from rubble in Zaporizhzhia."
+    },
+    {
+      "headline": "Zaporizhzhia diesel, IAEA seeks truce",
+      "id": "uk5",
+      "region": "Ukraine & Russia",
+      "source": "IAEA",
+      "summary": "Europe's largest nuclear plant has run on diesel since 25 November; the IAEA seeks a ninth ceasefire to repair its power line."
+    },
+    {
+      "headline": "Trump brings Tyson to Syracuse rally",
+      "id": "us1",
+      "region": "United States",
+      "source": "Fox News",
+      "summary": "Trump brings Mike Tyson to a rally for Republican candidates and names Kayleigh as his new press secretary.",
+      "tag": "RALLY",
+      "why": "a new podium voice",
+      "credibility": "REPORTED"
+    },
+    {
+      "headline": "Biggest US bank failure in two years",
+      "id": "us2",
+      "region": "United States",
+      "source": "FDIC",
+      "summary": "Regulators close Indiana's United Fidelity Bank, the largest US bank failure since Republic Bank in April 2024.",
+      "tag": "CLOSED",
+      "why": "depositors move on",
+      "credibility": "OFFICIAL"
+    },
+    {
+      "headline": "US measles: 5,800, most since 1991",
+      "id": "us3",
+      "region": "United States",
+      "source": "CDC",
+      "summary": "The CDC reports more than 5,800 confirmed measles cases in 2026, the most of any year since 1991."
+    },
+    {
+      "headline": "ICE agent faces 6 years, Minnesota",
+      "id": "us4",
+      "region": "United States",
+      "source": "WorldBriefNow",
+      "summary": "An ICE agent faces up to six years in prison on a Minnesota assault charge; lawyers warn of a flood of local prosecutions."
+    },
+    {
+      "headline": "DEA cartel hotline angers Mexico",
+      "id": "us5",
+      "region": "United States",
+      "source": "CBS",
+      "summary": "Mexico's president blasts the DEA after it sets up anonymous cartel tip lines in the country."
+    },
+    {
+      "headline": "Supreme Court opens Dec sitting Mon",
+      "id": "us6",
+      "region": "United States",
+      "source": "WorldBriefNow",
+      "summary": "The Supreme Court opens its December sitting Monday with a Title IX case and a fight over green cards."
+    },
+    {
+      "headline": "Spain votes in snap election",
+      "id": "eu1",
+      "region": "Europe",
+      "source": "OneTurn",
+      "summary": "Spain holds a snap general election; polls put the conservative People's Party first, needing far-right Vox to govern.",
+      "tag": "ELECTION",
+      "why": "Sanchez may fall",
+      "credibility": "REPORTED"
+    },
+    {
+      "headline": "UK welfare dept hit, cyberattack",
+      "id": "eu2",
+      "region": "Europe",
+      "source": "Reuters",
+      "summary": "Britain confirms a cyberattack on its welfare and pensions department; systems are pulled offline as a precaution."
+    },
+    {
+      "headline": "Swiss vote: looser arms exports",
+      "id": "eu3",
+      "region": "Europe",
+      "source": "Reuters",
+      "summary": "Voters in Switzerland are expected to approve looser rules on arms exports."
+    },
+    {
+      "headline": "Tear gas at protests in Tirana",
+      "id": "eu4",
+      "region": "Europe",
+      "source": "AP",
+      "summary": "Large protests in Tirana, Albania, are met with tear gas, rubber bullets and water cannons."
+    },
+    {
+      "headline": "France proposes UNIFIL drawdown",
+      "id": "eu5",
+      "region": "Europe",
+      "source": "AP",
+      "summary": "France proposes a UNIFIL drawdown as Lebanon-Israel talks resume."
+    },
+    {
+      "headline": "KMT keeps Taipei in local vote",
+      "id": "ap1",
+      "region": "Asia-Pacific",
+      "source": "Reuters",
+      "summary": "Taipei mayor Chiang Wan-an of the opposition Kuomintang wins a second term; the DPP surges nationwide.",
+      "tag": "TAIPEI",
+      "why": "KMT's best decade",
+      "credibility": "REPORTED"
+    },
+    {
+      "headline": "Duterte's ICC trial begins",
+      "id": "ap2",
+      "region": "Asia-Pacific",
+      "source": "AP",
+      "summary": "Former Philippine president Rodrigo Duterte, 81, faces trial at the International Criminal Court for crimes against humanity."
+    },
+    {
+      "headline": "Myanmar wedding strike kills 60+",
+      "id": "ap3",
+      "region": "Asia-Pacific",
+      "source": "AP",
+      "summary": "Myanmar military airstrikes kill more than 60 civilians, including guests at a wedding."
+    },
+    {
+      "headline": "M6.7 quake strikes Kamchatka",
+      "id": "ap4",
+      "region": "Asia-Pacific",
+      "source": "Reuters",
+      "summary": "A magnitude 6.7 earthquake strikes Russia's Kamchatka region."
+    },
+    {
+      "headline": "N. Koreans jailed as Christians",
+      "id": "ap5",
+      "region": "Asia-Pacific",
+      "source": "TFI",
+      "summary": "North Koreans say they were spied on, beaten and jailed for being Christian."
+    },
+    {
+      "headline": "Blast near Afghan school kills 10 students",
+      "id": "sa1",
+      "region": "South Asia",
+      "source": "AP",
+      "summary": "An explosion near a school in Asadabad, Kunar province, kills 10 students and wounds 110 people.",
+      "tag": "10 KILLED",
+      "why": "many children hurt",
+      "credibility": "REPORTED"
+    },
+    {
+      "headline": "Hasina return stokes Dhaka-Delhi crisis",
+      "id": "sa2",
+      "region": "South Asia",
+      "source": "AP",
+      "summary": "Sheikh Hasina's December return plan stokes a crisis between Dhaka and Delhi."
+    },
+    {
+      "headline": "Uganda starts first mRNA Ebola trial",
+      "id": "af1",
+      "region": "Africa",
+      "source": "OneTurn",
+      "summary": "Uganda begins Africa's first trial of an mRNA Ebola vaccine.",
+      "tag": "VACCINE",
+      "why": "first mRNA Ebola trial",
+      "credibility": "REPORTED"
+    },
+    {
+      "headline": "Ebola cases pass 12,000",
+      "id": "af2",
+      "region": "Africa",
+      "source": "WHO",
+      "summary": "Confirmed Ebola cases pass 12,000, with the EU rating the risk to Europe as very low."
+    },
+    {
+      "headline": "Somali pirates seize UAE ship",
+      "id": "af3",
+      "region": "Africa",
+      "source": "AP",
+      "summary": "Somali pirates seize a UAE ship in the first attack from Yemen."
+    },
+    {
+      "headline": "NZ PM constructive coalition talks",
+      "id": "oc1",
+      "region": "Oceania",
+      "source": "Reuters",
+      "summary": "New Zealand PM Christopher Luxon holds talks with the Opportunity Party to keep his coalition in power after a hung election."
+    },
+    {
+      "headline": "Australia drops Nathan Lyon, NZ Tests",
+      "id": "oc2",
+      "region": "Oceania",
+      "source": "CricketTimes",
+      "summary": "Australia leaves veteran spinner Nathan Lyon out of the squad for the Test series against New Zealand."
+    },
+    {
+      "headline": "Floods kill 34 in Ecuador",
+      "id": "la1",
+      "region": "Latin America",
+      "source": "AP",
+      "summary": "Floods kill 34 in Ecuador as El Nino drenches Peru and Ecuador.",
+      "tag": "FLOODS",
+      "why": "two countries hit",
+      "credibility": "REPORTED"
+    },
+    {
+      "headline": "Puerto Rico protests over living costs",
+      "id": "la2",
+      "region": "Latin America",
+      "source": "CBS",
+      "summary": "Protesters take to the streets in Puerto Rico's capital as the standard of living deteriorates."
+    },
+    {
+      "headline": "UN expert Albanese in Mexico",
+      "id": "la3",
+      "region": "Latin America",
+      "source": "Le Monde",
+      "summary": "UN expert Francesca Albanese arrives in Mexico after a Costa Rica ordeal."
+    },
+    {
+      "headline": "Everton hold Liverpool 1-1 in derby",
+      "id": "sp1",
+      "region": "Sport & Culture",
+      "source": "Sportradar",
+      "summary": "Everton draw 1-1 with Liverpool in the Merseyside derby at Hill Dickinson Stadium.",
+      "tag": "1-1 DRAW",
+      "why": "Liverpool drop points",
+      "credibility": "OFFICIAL"
+    },
+    {
+      "headline": "Brentford thrash Man Utd 4-0",
+      "id": "sp2",
+      "region": "Sport & Culture",
+      "source": "Sportradar",
+      "summary": "Manchester United lose 4-0 at home to Brentford in the Premier League."
+    },
+    {
+      "headline": "Pizza Hut co-founder Dan Carney dies",
+      "id": "sp3",
+      "region": "Sport & Culture",
+      "source": "AP",
+      "summary": "Pizza Hut co-founder Dan Carney dies, close to 70 years after the company was launched."
+    },
+    {
+      "headline": "Hera: stadium crater on Dimorphos",
+      "id": "ft1",
+      "region": "Faith & Tech",
+      "source": "ESA",
+      "summary": "ESA's Hera mission finds a stadium-sized crater on asteroid Dimorphos."
+    },
+    {
+      "headline": "Nvidia: Huang back as CEO",
+      "id": "ft2",
+      "region": "Faith & Tech",
+      "source": "Reuters",
+      "summary": "Nvidia's board reinstates Jensen Huang as CEO, less than two weeks after he resigned."
+    }
+  ],
+  "timeline": [
+    {
+      "time": "01:00",
+      "label": "Drones down"
+    },
+    {
+      "time": "04:00",
+      "label": "Hormuz mines"
+    },
+    {
+      "time": "08:00",
+      "label": "Spain votes"
+    },
+    {
+      "time": "10:30",
+      "label": "Unity talks"
+    },
+    {
+      "time": "13:00",
+      "label": "Taipei result"
+    },
+    {
+      "time": "17:30",
+      "label": "Bank failure"
+    },
+    {
+      "time": "18:30",
+      "label": "Derby 1-1"
+    }
+  ]
+}
