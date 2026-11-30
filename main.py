@@ -1620,8 +1620,11 @@ def draw_card(c, fonts, story, x, y, w, h, num, region_color, hero=False,
               lead=False):
     serif_b, sans, sans_b = fonts
     # scene: the hero lead gets a taller scene (64 -> 86) so the
-    # illustration is visibly larger at thumbnail scale.
-    scene_h = 86 if hero else 64
+    # illustration is visibly larger at thumbnail scale. Row-1
+    # secondary cards get a taller scene too (64 -> 72, v15): at
+    # 193 px wide they read as filler next to the 377 px hero, and
+    # the stack still fits exactly like the hero's (171 of 173).
+    scene_h = 86 if hero else (72 if lead else 64)
     SCENES[story["id"]](c, x, y, w, scene_h)
     # number badge
     bx, by = x + 6, y + 6
@@ -1977,9 +1980,12 @@ def main():
         c.rect(px, 132, tw + 12, 16, col)
         c.draw_text(sans_b, 10, px + 6, 144, t, (255, 255, 255))
         px += tw + 18
-    # UTC timeline strip (replaces the old facts strip)
+    # UTC timeline strip (replaces the old facts strip). The label
+    # is 12 pt (v15, was 10) so it reads as the strip's title, like
+    # THE DAY IN NUMBERS; 106 px wide, still clear of the first
+    # event at x=142, and it fits the 18 px band (cap top ~160).
     c.rect(0, 156, 1024, 18, NAVY)
-    c.draw_text(sans_b, 10, 12, 169, "SUNDAY IN UTC", (250, 204, 21))
+    c.draw_text(sans_b, 12, 12, 169, "SUNDAY IN UTC", (250, 204, 21))
     tl = sorted(data["timeline"], key=lambda t: t["time"])
     # Lay the events out by content width with a gap between units
     # (never a fixed slot): labels can no longer crowd or touch,
