@@ -1822,11 +1822,17 @@ ALSO_ON_DOTS = [
     (-77.0, 38.9), (-0.1, 51.5), (7.4, 46.95), (19.8, 41.3),
     # Paris, Manila, Mrauk-U, Melbourne, Pyongyang, Dhaka,
     # Gaza, Mogadishu, Wellington, Sydney, San Juan, Mexico City,
+    # (la3's Mexico City dot is nudged ~6 deg W of us5's, so the
+    # two stories at one city read as two dots 4.5 px apart.)
     (2.35, 48.85), (121.0, 14.6), (93.2, 20.6), (145.0, -37.8),
     (125.75, 39.03), (90.4, 23.8), (34.5, 31.5), (45.35, 2.05),
-    (174.8, -41.3), (151.2, -33.9), (-66.1, 18.47), (-99.1, 19.4),
+    (174.8, -41.3), (151.2, -33.9), (-66.1, 18.47), (-105.24, 21.67),
     # London, London, Seoul, Hormuz
-    (-0.1, 51.5), (-0.1, 51.5), (127.0, 37.5), (57.2, 27.2),
+    # (Three stories share London: eu2 stays at the true spot
+    # (hidden under Liverpool's pin), sp2 is nudged ~5 deg E and
+    # sp3 ~5 deg S, so the two extra dots sit 4.5-5 px from the
+    # true spot and 5 px apart -- both still on land.)
+    (5.08, 49.44), (-0.73, 46.11), (127.0, 37.5), (57.2, 27.2),
 ]
 
 DOT_SLATE = (70, 85, 110)
